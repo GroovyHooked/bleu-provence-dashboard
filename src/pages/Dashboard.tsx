@@ -144,7 +144,7 @@ export function Dashboard({ theme, onToggleTheme, onLogout }: DashboardProps) {
   }, [health.data, githubVercel.data, seoTech.data, reviews.data]);
 
   return (
-    <div className="min-h-screen bg-ivory dark:bg-[#0B1220]">
+    <div className="min-h-screen bg-ivory dark:bg-midnight-canvas">
       <TopBar
         endpoints={health.data?.endpoints ?? []}
         alerts={alerts}
@@ -157,8 +157,8 @@ export function Dashboard({ theme, onToggleTheme, onLogout }: DashboardProps) {
       />
 
       {/* Tabs navigation */}
-      <nav className="border-b border-sand/80 bg-white/70 dark:border-slate-800 dark:bg-slate-900/50">
-        <div className="mx-auto flex max-w-[1440px] items-center gap-1 overflow-x-auto px-4 sm:px-6">
+      <nav className="border-b border-sand bg-ivory-surface/90 backdrop-blur-sm dark:border-midnight-border dark:bg-midnight-card/70">
+        <div className="mx-auto flex max-w-[1440px] items-center gap-1.5 overflow-x-auto px-4 py-2 sm:px-6">
           {TABS.map((tab) => {
             const Icon = tab.icon;
             const active = activeTab === tab.id;
@@ -167,17 +167,14 @@ export function Dashboard({ theme, onToggleTheme, onLogout }: DashboardProps) {
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
-                className={`relative inline-flex items-center gap-2 whitespace-nowrap px-4 py-3 text-xs font-medium transition ${
+                className={`inline-flex items-center gap-2 whitespace-nowrap rounded-xl px-3.5 py-2 text-xs font-semibold transition ${
                   active
-                    ? 'text-navy dark:text-champagne-light'
-                    : 'text-slate-500 hover:text-navy dark:text-slate-400 dark:hover:text-slate-200'
+                    ? 'bg-navy text-white shadow-sm dark:bg-champagne dark:text-midnight-canvas'
+                    : 'text-slate-700 hover:bg-ivory-deep/70 hover:text-navy dark:text-slate-300 dark:hover:bg-midnight-elevated dark:hover:text-white'
                 }`}
               >
                 <Icon className="h-3.5 w-3.5" />
                 {tab.label}
-                {active && (
-                  <span className="absolute bottom-0 left-3 right-3 h-0.5 rounded-full bg-navy dark:bg-champagne" />
-                )}
               </button>
             );
           })}
@@ -194,6 +191,7 @@ export function Dashboard({ theme, onToggleTheme, onLogout }: DashboardProps) {
                 isLoading={gsc.isLoading}
                 compareMode={gscCompareMode}
                 onCompareModeChange={setGscCompareMode}
+                theme={theme}
                 compact
               />
             </div>
@@ -233,6 +231,7 @@ export function Dashboard({ theme, onToggleTheme, onLogout }: DashboardProps) {
                 isLoading={gsc.isLoading}
                 compareMode={gscCompareMode}
                 onCompareModeChange={setGscCompareMode}
+                theme={theme}
               />
             </div>
             <div className="lg:col-span-5">
