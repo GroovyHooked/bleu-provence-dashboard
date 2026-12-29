@@ -1,0 +1,250 @@
+import { useMemo, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { LayoutDashboard, Megaphone, Server } from 'lucide-react';
+import { TopBar } from '../components/TopBar';
+import { GscCard } from '../components/marketing/GscCard';
+import { PressWatchCard } from '../components/marketing/PressWatchCard';
+import { ShopifyCard } from '../components/marketing/ShopifyCard';
+import { QuickLinksCard } from '../components/marketing/QuickLinksCard';
+import { SeoTechCard } from '../components/dev/SeoTechCard';
+import { GithubVercelCard } from '../components/dev/GithubVercelCard';
+import { WebVitalsCard } from '../components/dev/WebVitalsCard';
+import { UptimeCard } from '../components/dev/UptimeCard';
+import {
+  useGithubVercel,
+  useGsc,
+  useHealth,
+  usePressWatch,
+  useRefreshPress,
+  useRunSeoTechScan,
+  useSeoTech,
+  useShopify,
+  useTogglePressBookmark,
+} from '../hooks/useDashboardData';
+import type { DashboardTab, PriorityAlert } from '../lib/types';
+
+interface DashboardProps {
+  theme: 'light' | 'dark';
+  onToggleTheme: () => void;
+  onLogout: () => void;
+}
+
+const TABS: Array<{ id: DashboardTab; label: string; icon: typeof LayoutDashboard }> = [
+  { id: 'morning', label: 'Vue Matinale', icon: LayoutDashboard },
+  { id: 'marketing', label: 'Marketing & SEO', icon: Megaphone },
+  { id: 'dev', label: 'Dev & Infra', icon: Server },
+];
+
+export function Dashboard({ theme, onToggleTheme, onLogout }: DashboardProps) {
+  const [activeTab, setActiveTab] = useState<DashboardTab>('morning');
+  const queryClient = useQueryClient();
+
+  const health = useHealth(true);
+  const seoTech = useSeoTech(true);
+  const runSeoScan = useRunSeoTechScan();
+  const githubVercel = useGithubVercel(true);
+  const press = usePressWatch(true);
+  const refreshPress = useRefreshPress();
+  const toggleBookmark = useTogglePressBookmark();
+  const gsc = useGsc(true);
+  const shopify = useShopify(true);
+
+  const isRefreshing =
+    health.isFetching ||
+    seoTech.isFetching ||
+    githubVercel.isFetching ||
+    press.isFetching ||
+    gsc.isFetching ||
+    shopify.isFetching;
+
+  const handleGlobalRefresh = () => {
+    void queryClient.invalidateQueries({
+      predicate: (query) => query.queryKey[0] !== 'auth',
+    });
+  };
+
+  const alerts = useMemo<PriorityAlert[]>(() => {
+    const list: PriorityAlert[] = [];
+
+    // 1. Endpoints down
+    for (const ep of health.data?.endpoints ?? []) {
+      if (!ep.ok) {
+        list.push({
+          id: `health-${ep.id}`,
+          severity: 'critical',
+          title: `Endpoint indisponible : ${ep.label}`,
+          detail: `${ep.error ?? 'Hors ligne'} (${ep.latencyMs} ms)`,
+          tab: 'dev',
+        });
+      }
+    }
+
+    // 2. Failed Vercel Production build
+    const prod = githubVercel.data?.productionDeployment;
+    if (prod && (prod.state.toUpperCase() === 'ERROR' || prod.state.toUpperCase() === 'CANCELED')) {
+      list.push({
+        id: 'vercel-prod-error',
+        severity: 'critical',
+        title: 'Build Vercel Production en échec',
+        detail: `${prod.branch} — ${prod.commitMessage}`,
+        tab: 'dev',
+      });
+    }
+
+    // 3. SSG / CSR regressions
+    for (const route of seoTech.data?.routes ?? []) {
+      if (!route.ssgOk) {
+        list.push({
+          id: `ssg-${route.path}`,
+          severity: 'critical',
+          title: `Alerte SSG/CSR sur ${route.path}`,
+          detail: route.issues[0] ?? 'HTML brut incomplet ou Loading... détecté',
+          tab: 'dev',
+        });
+      }
+    }
+
+    // 4. robots.txt / sitemap.xml non-200
+    if (seoTech.data && !seoTech.data.robots.ok) {
+      list.push({
+        id: 'seo-robots',
+        severity: 'critical',
+        title: '/robots.txt en erreur',
+        detail: `HTTP ${seoTech.data.robots.status ?? 'ERR'} — content-type invalide ou inaccessible`,
+        tab: 'dev',
+      });
+    }
+    if (seoTech.data && !seoTech.data.sitemap.ok) {
+      list.push({
+        id: 'seo-sitemap',
+        severity: 'critical',
+        title: '/sitemap.xml en erreur',
+        detail: `HTTP ${seoTech.data.sitemap.status ?? 'ERR'} — inaccessible ou XML invalide`,
+        tab: 'dev',
+      });
+    }
+
+    return list;
+  }, [health.data, githubVercel.data, seoTech.data]);
+
+  return (
+    <div className="min-h-screen bg-ivory dark:bg-[#0B1220]">
+      <TopBar
+        endpoints={health.data?.endpoints ?? []}
+        alerts={alerts}
+        isRefreshing={isRefreshing}
+        onRefresh={handleGlobalRefresh}
+        theme={theme}
+        onToggleTheme={onToggleTheme}
+        onLogout={onLogout}
+        onNavigateTab={setActiveTab}
+      />
+
+      {/* Tabs navigation */}
+      <nav className="border-b border-sand/80 bg-white/70 dark:border-slate-800 dark:bg-slate-900/50">
+        <div className="mx-auto flex max-w-[1440px] items-center gap-1 overflow-x-auto px-4 sm:px-6">
+          {TABS.map((tab) => {
+            const Icon = tab.icon;
+            const active = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveTab(tab.id)}
+                className={`relative inline-flex items-center gap-2 whitespace-nowrap px-4 py-3 text-xs font-medium transition ${
+                  active
+                    ? 'text-navy dark:text-champagne-light'
+                    : 'text-slate-500 hover:text-navy dark:text-slate-400 dark:hover:text-slate-200'
+                }`}
+              >
+                <Icon className="h-3.5 w-3.5" />
+                {tab.label}
+                {active && (
+                  <span className="absolute bottom-0 left-3 right-3 h-0.5 rounded-full bg-navy dark:bg-champagne" />
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </nav>
+
+      {/* Main 12-column grid */}
+      <main className="mx-auto max-w-[1440px] px-4 py-6 sm:px-6">
+        {activeTab === 'morning' && (
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+            <div className="lg:col-span-7">
+              <GscCard data={gsc.data} isLoading={gsc.isLoading} compact />
+            </div>
+            <div className="lg:col-span-5">
+              <SeoTechCard
+                data={seoTech.data}
+                isLoading={seoTech.isLoading}
+                onScanNow={() => runSeoScan.mutate()}
+                isScanning={runSeoScan.isPending}
+                compact
+              />
+            </div>
+
+            <div className="lg:col-span-7">
+              <PressWatchCard
+                data={press.data}
+                isLoading={press.isLoading}
+                onRefresh={() => refreshPress.mutate()}
+                isRefreshing={refreshPress.isPending}
+                onToggleBookmark={(id, bookmarked) => toggleBookmark.mutate({ id, bookmarked })}
+                limit={5}
+              />
+            </div>
+            <div className="flex flex-col gap-5 lg:col-span-5">
+              <GithubVercelCard data={githubVercel.data} isLoading={githubVercel.isLoading} compact />
+              <ShopifyCard data={shopify.data} isLoading={shopify.isLoading} compact />
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'marketing' && (
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+            <div className="lg:col-span-7">
+              <GscCard data={gsc.data} isLoading={gsc.isLoading} />
+            </div>
+            <div className="lg:col-span-5">
+              <ShopifyCard data={shopify.data} isLoading={shopify.isLoading} />
+            </div>
+            <div className="lg:col-span-7">
+              <PressWatchCard
+                data={press.data}
+                isLoading={press.isLoading}
+                onRefresh={() => refreshPress.mutate()}
+                isRefreshing={refreshPress.isPending}
+                onToggleBookmark={(id, bookmarked) => toggleBookmark.mutate({ id, bookmarked })}
+              />
+            </div>
+            <div className="lg:col-span-5">
+              <QuickLinksCard />
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'dev' && (
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+            <div className="lg:col-span-12">
+              <SeoTechCard
+                data={seoTech.data}
+                isLoading={seoTech.isLoading}
+                onScanNow={() => runSeoScan.mutate()}
+                isScanning={runSeoScan.isPending}
+              />
+            </div>
+            <div className="lg:col-span-8">
+              <GithubVercelCard data={githubVercel.data} isLoading={githubVercel.isLoading} />
+            </div>
+            <div className="flex flex-col gap-5 lg:col-span-4">
+              <UptimeCard data={health.data} isLoading={health.isLoading} />
+              <WebVitalsCard data={seoTech.data} isLoading={seoTech.isLoading} />
+            </div>
+          </div>
+        )}
+      </main>
+    </div>
+  );
+}
