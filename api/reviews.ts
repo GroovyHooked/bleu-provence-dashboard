@@ -1,5 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { requireAuth } from './_lib/auth.js';
+import { generateGeminiText } from './_lib/gemini.js';
 import type { GbpReview, GbpReviewsResponse, ReviewReplyResponse } from './_lib/types.js';
 
 function buildDemoReviews(error?: string): GbpReviewsResponse {
@@ -70,11 +71,6 @@ async function generateReviewReply(
   rating: number,
   text: string
 ): Promise<string> {
-  const geminiKey = process.env.GEMINI_API_KEY;
-  if (!geminiKey) {
-    throw new Error('Ajoutez GEMINI_API_KEY dans Vercel pour générer des brouillons de réponse.');
-  }
-
   const toneNote =
     rating <= 3
       ? 'This is a 1–3 star review. Be gracious, empathetic, never defensive, acknowledge the specific concern sincerely, and warmly invite the guest to reach out directly to our management team so we may make their next visit truly memorable.'
@@ -90,31 +86,7 @@ async function generateReviewReply(
     `Review: ${text || '(No written comment, star rating only)'}`,
   ].join('\n');
 
-  const res = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(
-      geminiKey
-    )}`,
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: prompt }] }],
-        generationConfig: { temperature: 0.5 },
-      }),
-    }
-  );
-
-  if (!res.ok) {
-    throw new Error(`Gemini API HTTP ${res.status}`);
-  }
-  const data = (await res.json()) as {
-    candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-  };
-  const reply = data.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
-  if (!reply) {
-    throw new Error('Réponse IA vide.');
-  }
-  return reply;
+  return generateGeminiText({ prompt, temperature: 0.5 });
 }
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {

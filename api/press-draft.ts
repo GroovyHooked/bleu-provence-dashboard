@@ -1,5 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { requireAuth } from './_lib/auth.js';
+import { generateGeminiText } from './_lib/gemini.js';
 import { cacheGet, cacheSet } from './_lib/redis.js';
 import type { PressDraftResponse } from './_lib/types.js';
 
@@ -12,33 +13,6 @@ interface DraftRequestBody {
   url?: string;
   summary?: string;
   force?: boolean;
-}
-
-async function generateWithGemini(prompt: string, apiKey: string): Promise<string> {
-  const res = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(
-      apiKey
-    )}`,
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: prompt }] }],
-        generationConfig: {
-          temperature: 0.65,
-          responseMimeType: 'application/json',
-        },
-      }),
-    }
-  );
-
-  if (!res.ok) {
-    throw new Error(`Gemini API HTTP ${res.status}`);
-  }
-  const data = (await res.json()) as {
-    candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-  };
-  return data.candidates?.[0]?.content?.parts?.[0]?.text ?? '';
 }
 
 async function generateWithPerplexity(prompt: string, apiKey: string): Promise<string> {
@@ -117,7 +91,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       .join('\n');
 
     const rawText = geminiKey
-      ? await generateWithGemini(prompt, geminiKey)
+      ? await generateGeminiText({ prompt, temperature: 0.65, jsonMode: true })
       : await generateWithPerplexity(prompt, perplexityKey!);
 
     const jsonMatch = rawText.match(/\{[\s\S]*\}/);

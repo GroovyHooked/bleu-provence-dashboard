@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import * as cheerio from 'cheerio';
+import { generateGeminiText } from './gemini.js';
 import type { PressArticle, PressSentiment } from './types.js';
 
 export const PRESS_CACHE_KEY = 'bp:press:items';
@@ -126,30 +127,8 @@ async function enrichWithAi(articles: PressArticle[]): Promise<AiEnrichmentResul
 
   if (geminiKey) {
     try {
-      const res = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(
-          geminiKey
-        )}`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{ parts: [{ text: prompt }] }],
-            generationConfig: {
-              temperature: 0.2,
-              responseMimeType: 'application/json',
-            },
-          }),
-        }
-      );
-
-      if (res.ok) {
-        const data = (await res.json()) as {
-          candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-        };
-        const content = data.candidates?.[0]?.content?.parts?.[0]?.text ?? '';
-        return parseEnrichmentJson(content, sampleArticles);
-      }
+      const content = await generateGeminiText({ prompt, temperature: 0.2, jsonMode: true });
+      return parseEnrichmentJson(content, sampleArticles);
     } catch {
       // Fall through to Perplexity if configured
     }
