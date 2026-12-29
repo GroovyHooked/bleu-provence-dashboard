@@ -1,7 +1,13 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { importPKCS8, SignJWT } from 'jose';
 import { requireAuth } from './_lib/auth.js';
-import type { GscDailyPoint, GscQueryRow, GscResponse } from './_lib/types.js';
+import type {
+  GscCompareMode,
+  GscDailyPoint,
+  GscDecliningPage,
+  GscQueryRow,
+  GscResponse,
+} from './_lib/types.js';
 
 const PRIORITY_QUERIES = [
   'french restaurant naples fl',
@@ -15,7 +21,20 @@ function formatDateIso(date: Date): string {
   return date.toISOString().slice(0, 10);
 }
 
-function buildDemoData(siteUrl: string, error?: string): GscResponse {
+function toRelativePath(urlStr: string): string {
+  try {
+    const u = new URL(urlStr);
+    return u.pathname || '/';
+  } catch {
+    return urlStr;
+  }
+}
+
+function buildDemoData(
+  siteUrl: string,
+  compareMode: GscCompareMode,
+  error?: string
+): GscResponse {
   const timeSeries: GscDailyPoint[] = [];
   const now = new Date();
   for (let i = 27; i >= 0; i--) {
@@ -71,22 +90,84 @@ function buildDemoData(siteUrl: string, error?: string): GscResponse {
     },
   ];
 
+  const quickWins: GscQueryRow[] = [
+    {
+      query: 'wine tasting naples fl',
+      clicks: 129,
+      impressions: 4180,
+      ctr: 3.09,
+      position: 6.4,
+      isPriority: true,
+    },
+    {
+      query: 'private dining naples fl',
+      clicks: 94,
+      impressions: 2940,
+      ctr: 3.2,
+      position: 7.2,
+      isPriority: true,
+    },
+    {
+      query: 'romantic dinner naples fl',
+      clicks: 61,
+      impressions: 2760,
+      ctr: 2.21,
+      position: 8.9,
+      isPriority: false,
+    },
+    {
+      query: 'fine dining crayton cove naples',
+      clicks: 48,
+      impressions: 1820,
+      ctr: 2.64,
+      position: 5.7,
+      isPriority: false,
+    },
+  ];
+
+  const decliningPages: GscDecliningPage[] = [
+    {
+      page: 'https://www.bleuprovencenaples.com/spaces',
+      path: '/spaces',
+      clicks: 142,
+      previousClicks: 198,
+      clicksDelta: -56,
+      clicksDeltaPct: -28.3,
+      impressions: 3420,
+    },
+    {
+      page: 'https://www.bleuprovencenaples.com/farm',
+      path: '/farm',
+      clicks: 76,
+      previousClicks: 101,
+      clicksDelta: -25,
+      clicksDeltaPct: -24.8,
+      impressions: 1890,
+    },
+  ];
+
+  const isYoy = compareMode === 'yoy';
+
   return {
     configured: false,
     siteUrl,
+    compareMode,
     periodLabel: '28 derniers jours (aperçu)',
+    comparePeriodLabel: isYoy ? 'vs même période N-1' : 'vs 28 jours précédents',
     kpis: {
       clicks: 3140,
-      clicksDeltaPct: 12.4,
+      clicksDeltaPct: isYoy ? 18.6 : 12.4,
       impressions: 54280,
-      impressionsDeltaPct: 8.7,
+      impressionsDeltaPct: isYoy ? 22.1 : 8.7,
       ctr: 5.78,
-      ctrDeltaPct: 3.4,
+      ctrDeltaPct: isYoy ? -2.9 : 3.4,
       position: 6.9,
-      positionDelta: -0.8,
+      positionDelta: isYoy ? -1.4 : -0.8,
     },
     timeSeries,
     queries,
+    quickWins,
+    decliningPages,
     error,
   };
 }
@@ -218,6 +299,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(405).json({ error: 'Méthode non autorisée' });
   }
 
+  const compareParam = Array.isArray(req.query.compare)
+    ? req.query.compare[0]
+    : req.query.compare;
+  const compareMode: GscCompareMode = compareParam === 'yoy' ? 'yoy' : 'prev';
+
   const siteUrl = process.env.GSC_SITE_URL ?? 'https://www.bleuprovencenaples.com/';
   const rawSa = process.env.GSC_SERVICE_ACCOUNT_JSON;
   const hasOAuth = Boolean(
@@ -228,7 +314,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   if (!hasOAuth && !rawSa) {
     res.setHeader('Cache-Control', 'no-store');
-    return res.status(200).json(buildDemoData(siteUrl));
+    return res.status(200).json(buildDemoData(siteUrl, compareMode));
   }
 
   try {
@@ -245,32 +331,52 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const start = new Date(end);
     start.setDate(start.getDate() - 27);
 
-    const prevEnd = new Date(start);
-    prevEnd.setDate(prevEnd.getDate() - 1);
-    const prevStart = new Date(prevEnd);
-    prevStart.setDate(prevStart.getDate() - 27);
+    const compareStart = new Date(start);
+    const compareEnd = new Date(end);
+    if (compareMode === 'yoy') {
+      compareStart.setFullYear(compareStart.getFullYear() - 1);
+      compareEnd.setFullYear(compareEnd.getFullYear() - 1);
+    } else {
+      compareEnd.setTime(start.getTime());
+      compareEnd.setDate(compareEnd.getDate() - 1);
+      compareStart.setTime(compareEnd.getTime());
+      compareStart.setDate(compareStart.getDate() - 27);
+    }
 
-    const [currentDaily, prevDaily, queryRows] = await Promise.all([
-      queryGsc(siteUrl, accessToken, {
-        startDate: formatDateIso(start),
-        endDate: formatDateIso(end),
-        dimensions: ['date'],
-      }),
-      queryGsc(siteUrl, accessToken, {
-        startDate: formatDateIso(prevStart),
-        endDate: formatDateIso(prevEnd),
-        dimensions: ['date'],
-      }),
-      queryGsc(siteUrl, accessToken, {
-        startDate: formatDateIso(start),
-        endDate: formatDateIso(end),
-        dimensions: ['query'],
-        rowLimit: 250,
-      }),
-    ]);
+    const [currentDaily, compareDaily, queryRows, currentPages, comparePages] =
+      await Promise.all([
+        queryGsc(siteUrl, accessToken, {
+          startDate: formatDateIso(start),
+          endDate: formatDateIso(end),
+          dimensions: ['date'],
+        }),
+        queryGsc(siteUrl, accessToken, {
+          startDate: formatDateIso(compareStart),
+          endDate: formatDateIso(compareEnd),
+          dimensions: ['date'],
+        }),
+        queryGsc(siteUrl, accessToken, {
+          startDate: formatDateIso(start),
+          endDate: formatDateIso(end),
+          dimensions: ['query'],
+          rowLimit: 250,
+        }),
+        queryGsc(siteUrl, accessToken, {
+          startDate: formatDateIso(start),
+          endDate: formatDateIso(end),
+          dimensions: ['page'],
+          rowLimit: 50,
+        }),
+        queryGsc(siteUrl, accessToken, {
+          startDate: formatDateIso(compareStart),
+          endDate: formatDateIso(compareEnd),
+          dimensions: ['page'],
+          rowLimit: 50,
+        }),
+      ]);
 
     const cur = sumTotals(currentDaily);
-    const prev = sumTotals(prevDaily);
+    const prev = sumTotals(compareDaily);
 
     const timeSeries: GscDailyPoint[] = currentDaily.map((r) => ({
       date: r.keys?.[0] ?? '',
@@ -278,6 +384,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       impressions: Math.round(r.impressions ?? 0),
     }));
 
+    const prioritySet = new Set(PRIORITY_QUERIES);
     const queryMap = new Map<string, GscApiRow>();
     for (const r of queryRows) {
       const q = (r.keys?.[0] ?? '').toLowerCase();
@@ -296,10 +403,64 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       };
     });
 
+    // Quick Wins: position 4..15, meaningful impressions, CTR below 6%
+    const quickWins: GscQueryRow[] = queryRows
+      .filter((r) => {
+        const pos = r.position ?? 0;
+        const impr = r.impressions ?? 0;
+        const ctrPct = (r.ctr ?? 0) * 100;
+        return pos >= 4 && pos <= 15 && impr >= 50 && ctrPct < 6;
+      })
+      .sort((a, b) => (b.impressions ?? 0) - (a.impressions ?? 0))
+      .slice(0, 8)
+      .map((r) => {
+        const q = (r.keys?.[0] ?? '').toLowerCase();
+        return {
+          query: r.keys?.[0] ?? '',
+          clicks: Math.round(r.clicks ?? 0),
+          impressions: Math.round(r.impressions ?? 0),
+          ctr: Number(((r.ctr ?? 0) * 100).toFixed(2)),
+          position: Number((r.position ?? 0).toFixed(1)),
+          isPriority: prioritySet.has(q),
+        };
+      });
+
+    // Declining pages: compare clicks vs comparison period
+    const comparePageMap = new Map<string, number>();
+    for (const row of comparePages) {
+      const page = row.keys?.[0];
+      if (page) comparePageMap.set(page, Math.round(row.clicks ?? 0));
+    }
+
+    const decliningPages: GscDecliningPage[] = currentPages
+      .map((row) => {
+        const page = row.keys?.[0] ?? '';
+        const clicks = Math.round(row.clicks ?? 0);
+        const previousClicks = comparePageMap.get(page) ?? 0;
+        const clicksDelta = clicks - previousClicks;
+        return {
+          page,
+          path: toRelativePath(page),
+          clicks,
+          previousClicks,
+          clicksDelta,
+          clicksDeltaPct: pctDelta(clicks, previousClicks),
+          impressions: Math.round(row.impressions ?? 0),
+        };
+      })
+      .filter((p) => p.clicksDelta < 0 && p.previousClicks >= 10)
+      .sort((a, b) => a.clicksDelta - b.clicksDelta)
+      .slice(0, 6);
+
     const payload: GscResponse = {
       configured: true,
       siteUrl,
+      compareMode,
       periodLabel: `${formatDateIso(start)} → ${formatDateIso(end)}`,
+      comparePeriodLabel:
+        compareMode === 'yoy'
+          ? `vs N-1 (${formatDateIso(compareStart)} → ${formatDateIso(compareEnd)})`
+          : `vs 28 j préc. (${formatDateIso(compareStart)} → ${formatDateIso(compareEnd)})`,
       kpis: {
         clicks: Math.round(cur.clicks),
         clicksDeltaPct: pctDelta(cur.clicks, prev.clicks),
@@ -312,6 +473,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       },
       timeSeries,
       queries,
+      quickWins,
+      decliningPages,
     };
 
     res.setHeader('Cache-Control', 'no-store');
@@ -319,6 +482,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Erreur Google Search Console';
     res.setHeader('Cache-Control', 'no-store');
-    return res.status(200).json(buildDemoData(siteUrl, message));
+    return res.status(200).json(buildDemoData(siteUrl, compareMode, message));
   }
 }
