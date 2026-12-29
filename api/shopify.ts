@@ -1,6 +1,52 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { requireAuth } from './_lib/auth.js';
+import { cacheGet, cacheSet } from './_lib/redis.js';
 import type { ShopifyLowStockProduct, ShopifyOrder, ShopifyResponse } from './_lib/types.js';
+
+const SHOPIFY_TOKEN_CACHE_KEY = 'bp:shopify:access-token';
+
+async function resolveShopifyAccessToken(storeDomain: string): Promise<string | null> {
+  // 1. Legacy static token (si une app legacy existe déjà)
+  if (process.env.SHOPIFY_ADMIN_TOKEN) {
+    return process.env.SHOPIFY_ADMIN_TOKEN;
+  }
+
+  // 2. Nouveau flux Shopify Dev Dashboard (Client Credentials Grant)
+  const clientId = process.env.SHOPIFY_CLIENT_ID;
+  const clientSecret = process.env.SHOPIFY_CLIENT_SECRET;
+  if (!clientId || !clientSecret) {
+    return null;
+  }
+
+  const cached = await cacheGet<string>(SHOPIFY_TOKEN_CACHE_KEY);
+  if (cached.data) {
+    return cached.data;
+  }
+
+  const tokenRes = await fetch(`https://${storeDomain}/admin/oauth/access_token`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      client_id: clientId,
+      client_secret: clientSecret,
+      grant_type: 'client_credentials',
+    }),
+  });
+
+  if (!tokenRes.ok) {
+    throw new Error(`Shopify OAuth HTTP ${tokenRes.status}`);
+  }
+
+  const tokenData = (await tokenRes.json()) as { access_token?: string; expires_in?: number };
+  if (!tokenData.access_token) {
+    throw new Error('Shopify OAuth : access_token absent de la réponse');
+  }
+
+  // Cache slightly shorter than expires_in (24h -> 23h)
+  const ttlSec = Math.max(300, (tokenData.expires_in ?? 86400) - 3600);
+  await cacheSet(SHOPIFY_TOKEN_CACHE_KEY, tokenData.access_token, ttlSec);
+  return tokenData.access_token;
+}
 
 function buildDemoData(storeDomain: string, error?: string): ShopifyResponse {
   const now = Date.now();
@@ -120,14 +166,23 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const storeDomain = (process.env.SHOPIFY_STORE_DOMAIN ?? 'bleuprovencefinewines.com')
     .replace(/^https?:\/\//, '')
     .replace(/\/$/, '');
-  const adminToken = process.env.SHOPIFY_ADMIN_TOKEN;
 
-  if (!adminToken) {
+  const hasCredentials = Boolean(
+    process.env.SHOPIFY_ADMIN_TOKEN ||
+      (process.env.SHOPIFY_CLIENT_ID && process.env.SHOPIFY_CLIENT_SECRET)
+  );
+
+  if (!hasCredentials) {
     res.setHeader('Cache-Control', 'no-store');
     return res.status(200).json(buildDemoData(storeDomain));
   }
 
   try {
+    const adminToken = await resolveShopifyAccessToken(storeDomain);
+    if (!adminToken) {
+      res.setHeader('Cache-Control', 'no-store');
+      return res.status(200).json(buildDemoData(storeDomain));
+    }
     const since = new Date();
     since.setDate(since.getDate() - 30);
     const headers = {

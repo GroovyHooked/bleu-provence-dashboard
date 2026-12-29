@@ -73,18 +73,48 @@ async function fetchRssQuery(query: string): Promise<PressArticle[]> {
   }
 }
 
-interface PerplexityResult {
+interface AiEnrichmentResult {
   aiSummary?: string;
   sentiments: Record<string, PressSentiment>;
 }
 
-async function enrichWithPerplexity(articles: PressArticle[]): Promise<PerplexityResult> {
-  const apiKey = process.env.PERPLEXITY_API_KEY;
-  if (!apiKey || articles.length === 0) {
+function parseEnrichmentJson(
+  content: string,
+  sampleArticles: PressArticle[]
+): AiEnrichmentResult {
+  const jsonMatch = content.match(/\{[\s\S]*\}/);
+  if (!jsonMatch) return { sentiments: {} };
+
+  const parsed = JSON.parse(jsonMatch[0]) as {
+    summary?: string;
+    sentiments?: string[];
+  };
+
+  const sentiments: Record<string, PressSentiment> = {};
+  if (Array.isArray(parsed.sentiments)) {
+    sampleArticles.forEach((article, idx) => {
+      const val = parsed.sentiments?.[idx];
+      if (val === 'positif' || val === 'neutre' || val === 'négatif') {
+        sentiments[article.id] = val;
+      }
+    });
+  }
+
+  return {
+    aiSummary: typeof parsed.summary === 'string' ? parsed.summary : undefined,
+    sentiments,
+  };
+}
+
+async function enrichWithAi(articles: PressArticle[]): Promise<AiEnrichmentResult> {
+  const geminiKey = process.env.GEMINI_API_KEY;
+  const perplexityKey = process.env.PERPLEXITY_API_KEY;
+  if ((!geminiKey && !perplexityKey) || articles.length === 0) {
     return { sentiments: {} };
   }
 
-  const sample = articles.slice(0, 8).map((a, i) => `${i + 1}. [${a.source}] ${a.title}`);
+  const sampleArticles = articles.slice(0, 8);
+  const sample = sampleArticles.map((a, i) => `${i + 1}. [${a.source}] ${a.title}`);
   const prompt = [
     'Tu es un assistant RP pour le restaurant gastronomique Bleu Provence (Naples, FL).',
     'À partir des titres de presse suivants, réponds UNIQUEMENT en JSON strict avec les clés :',
@@ -94,50 +124,64 @@ async function enrichWithPerplexity(articles: PressArticle[]): Promise<Perplexit
     ...sample,
   ].join('\n');
 
-  try {
-    const res = await fetch('https://api.perplexity.ai/chat/completions', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        model: 'sonar',
-        messages: [{ role: 'user', content: prompt }],
-        temperature: 0.2,
-      }),
-    });
-
-    if (!res.ok) return { sentiments: {} };
-    const data = (await res.json()) as {
-      choices?: Array<{ message?: { content?: string } }>;
-    };
-    const content = data.choices?.[0]?.message?.content ?? '';
-    const jsonMatch = content.match(/\{[\s\S]*\}/);
-    if (!jsonMatch) return { sentiments: {} };
-
-    const parsed = JSON.parse(jsonMatch[0]) as {
-      summary?: string;
-      sentiments?: string[];
-    };
-
-    const sentiments: Record<string, PressSentiment> = {};
-    if (Array.isArray(parsed.sentiments)) {
-      articles.slice(0, 8).forEach((article, idx) => {
-        const val = parsed.sentiments?.[idx];
-        if (val === 'positif' || val === 'neutre' || val === 'négatif') {
-          sentiments[article.id] = val;
+  if (geminiKey) {
+    try {
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(
+          geminiKey
+        )}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: {
+              temperature: 0.2,
+              responseMimeType: 'application/json',
+            },
+          }),
         }
-      });
-    }
+      );
 
-    return {
-      aiSummary: typeof parsed.summary === 'string' ? parsed.summary : undefined,
-      sentiments,
-    };
-  } catch {
-    return { sentiments: {} };
+      if (res.ok) {
+        const data = (await res.json()) as {
+          candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+        };
+        const content = data.candidates?.[0]?.content?.parts?.[0]?.text ?? '';
+        return parseEnrichmentJson(content, sampleArticles);
+      }
+    } catch {
+      // Fall through to Perplexity if configured
+    }
   }
+
+  if (perplexityKey) {
+    try {
+      const res = await fetch('https://api.perplexity.ai/chat/completions', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${perplexityKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          model: 'sonar',
+          messages: [{ role: 'user', content: prompt }],
+          temperature: 0.2,
+        }),
+      });
+
+      if (!res.ok) return { sentiments: {} };
+      const data = (await res.json()) as {
+        choices?: Array<{ message?: { content?: string } }>;
+      };
+      const content = data.choices?.[0]?.message?.content ?? '';
+      return parseEnrichmentJson(content, sampleArticles);
+    } catch {
+      return { sentiments: {} };
+    }
+  }
+
+  return { sentiments: {} };
 }
 
 export async function runPressWatch(existingArticles: PressArticle[] = []): Promise<{
@@ -171,7 +215,7 @@ export async function runPressWatch(existingArticles: PressArticle[] = []): Prom
   deduped.sort((a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime());
   const top = deduped.slice(0, 30);
 
-  const enrichment = await enrichWithPerplexity(top);
+  const enrichment = await enrichWithAi(top);
   const finalArticles = top.map((a) => ({
     ...a,
     sentiment: enrichment.sentiments[a.id] ?? a.sentiment,

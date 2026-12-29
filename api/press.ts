@@ -44,7 +44,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const response: PressResponse = {
         updatedAt: updatedPayload.updatedAt,
         source: cached.source === 'redis' ? 'redis' : 'memory',
-        perplexityEnabled: Boolean(process.env.PERPLEXITY_API_KEY),
+        perplexityEnabled: Boolean(process.env.GEMINI_API_KEY || process.env.PERPLEXITY_API_KEY),
         aiSummary: summary.data ?? undefined,
         articles: updatedArticles,
       };
@@ -73,7 +73,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const response: PressResponse = {
         updatedAt,
         source: storedIn,
-        perplexityEnabled: Boolean(process.env.PERPLEXITY_API_KEY),
+        perplexityEnabled: Boolean(process.env.GEMINI_API_KEY || process.env.PERPLEXITY_API_KEY),
         aiSummary: result.aiSummary,
         articles: result.articles,
       };
@@ -94,7 +94,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         const response: PressResponse = {
           updatedAt: cached.data.updatedAt,
           source: cached.source === 'redis' ? 'redis' : 'memory',
-          perplexityEnabled: Boolean(process.env.PERPLEXITY_API_KEY),
+          perplexityEnabled: Boolean(process.env.GEMINI_API_KEY || process.env.PERPLEXITY_API_KEY),
           aiSummary: summary.data ?? undefined,
           articles: cached.data.articles,
         };
@@ -116,7 +116,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const response: PressResponse = {
         updatedAt,
         source: 'live',
-        perplexityEnabled: Boolean(process.env.PERPLEXITY_API_KEY),
+        perplexityEnabled: Boolean(process.env.GEMINI_API_KEY || process.env.PERPLEXITY_API_KEY),
         aiSummary: result.aiSummary,
         articles: result.articles,
       };
