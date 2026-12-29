@@ -82,7 +82,7 @@ export function TopBar({
           </div>
 
           <span
-            title={serviceHoursLabel}
+            title={`Horaires du service (Naples) : ${serviceHoursLabel}`}
             className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-semibold ${
               isServiceOpen
                 ? 'border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-700/70 dark:bg-amber-950/70 dark:text-amber-200'
@@ -94,7 +94,9 @@ export function TopBar({
                 isServiceOpen ? 'animate-pulse bg-amber-500' : 'bg-emerald-500'
               }`}
             />
-            {isServiceOpen ? 'Service en cours · Éviter tout déploiement' : 'Hors service'}
+            {isServiceOpen
+              ? 'Service en cours · Éviter tout déploiement'
+              : 'Restaurant fermé · Déploiement OK'}
           </span>
         </div>
 

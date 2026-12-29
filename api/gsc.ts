@@ -35,16 +35,36 @@ function buildDemoData(
   compareMode: GscCompareMode,
   error?: string
 ): GscResponse {
+  const isYoy = compareMode === 'yoy';
   const timeSeries: GscDailyPoint[] = [];
   const now = new Date();
   for (let i = 27; i >= 0; i--) {
     const d = new Date(now);
     d.setDate(d.getDate() - i);
+    const cmpDate = new Date(d);
+    if (isYoy) {
+      cmpDate.setFullYear(cmpDate.getFullYear() - 1);
+    } else {
+      cmpDate.setDate(cmpDate.getDate() - 28);
+    }
     const wave = Math.sin(i * 0.45) * 18;
     const weekendBoost = d.getDay() === 5 || d.getDay() === 6 ? 26 : 0;
     const clicks = Math.round(92 + wave + weekendBoost);
     const impressions = Math.round(clicks * 16.5 + (i % 5) * 45);
-    timeSeries.push({ date: formatDateIso(d), clicks, impressions });
+    const cmpWave = Math.cos(i * 0.35) * (isYoy ? 14 : 11);
+    const compareClicks = Math.max(
+      10,
+      Math.round((isYoy ? clicks * 0.84 : clicks * 0.91) + cmpWave)
+    );
+    const compareImpressions = Math.round(compareClicks * 16.2);
+    timeSeries.push({
+      date: formatDateIso(d),
+      clicks,
+      impressions,
+      compareDate: formatDateIso(cmpDate),
+      compareClicks,
+      compareImpressions,
+    });
   }
 
   const queries: GscQueryRow[] = [
@@ -145,8 +165,6 @@ function buildDemoData(
       impressions: 1890,
     },
   ];
-
-  const isYoy = compareMode === 'yoy';
 
   return {
     configured: false,
@@ -378,11 +396,39 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const cur = sumTotals(currentDaily);
     const prev = sumTotals(compareDaily);
 
-    const timeSeries: GscDailyPoint[] = currentDaily.map((r) => ({
-      date: r.keys?.[0] ?? '',
-      clicks: Math.round(r.clicks ?? 0),
-      impressions: Math.round(r.impressions ?? 0),
-    }));
+    const currentDailyMap = new Map<string, GscApiRow>();
+    for (const r of currentDaily) {
+      const d = r.keys?.[0];
+      if (d) currentDailyMap.set(d, r);
+    }
+
+    const compareDailyMap = new Map<string, GscApiRow>();
+    for (const r of compareDaily) {
+      const d = r.keys?.[0];
+      if (d) compareDailyMap.set(d, r);
+    }
+
+    const timeSeries: GscDailyPoint[] = [];
+    for (let i = 0; i < 28; i++) {
+      const curDate = new Date(start);
+      curDate.setDate(curDate.getDate() + i);
+      const curIso = formatDateIso(curDate);
+      const curRow = currentDailyMap.get(curIso);
+
+      const cmpDate = new Date(compareStart);
+      cmpDate.setDate(cmpDate.getDate() + i);
+      const cmpIso = formatDateIso(cmpDate);
+      const cmpRow = compareDailyMap.get(cmpIso);
+
+      timeSeries.push({
+        date: curIso,
+        clicks: Math.round(curRow?.clicks ?? 0),
+        impressions: Math.round(curRow?.impressions ?? 0),
+        compareDate: cmpIso,
+        compareClicks: Math.round(cmpRow?.clicks ?? 0),
+        compareImpressions: Math.round(cmpRow?.impressions ?? 0),
+      });
+    }
 
     const prioritySet = new Set(PRIORITY_QUERIES);
     const queryMap = new Map<string, GscApiRow>();

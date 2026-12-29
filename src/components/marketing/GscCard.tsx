@@ -30,23 +30,31 @@ function DeltaPill({
   value,
   invert = false,
   suffix = '%',
+  title,
 }: {
   value: number;
   invert?: boolean;
   suffix?: string;
+  title?: string;
 }) {
-  const positiveIsGood = invert ? value <= 0 : value >= 0;
-  const Icon = value >= 0 ? TrendingUp : TrendingDown;
+  // When invert is true (e.g. SEO position where lower is better),
+  // flip the sign so an improvement shows as +X (upward, green)
+  // and a drop shows as -X (downward, red).
+  const rawDisplay = invert ? -value : value;
+  const displayValue = Object.is(rawDisplay, -0) ? 0 : rawDisplay;
+  const isGood = displayValue >= 0;
+  const Icon = displayValue >= 0 ? TrendingUp : TrendingDown;
   return (
     <span
+      title={title}
       className={`mt-1.5 inline-flex items-center gap-0.5 rounded-full border px-2 py-0.5 text-[11px] font-semibold ${
-        positiveIsGood
+        isGood
           ? 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-800/70 dark:bg-emerald-950/60 dark:text-emerald-300'
           : 'border-rose-200 bg-rose-50 text-rose-800 dark:border-rose-800/70 dark:bg-rose-950/60 dark:text-rose-300'
       }`}
     >
       <Icon className="h-3 w-3" />
-      {value > 0 ? `+${value}` : value}
+      {displayValue > 0 ? `+${displayValue}` : displayValue}
       {suffix}
     </span>
   );
@@ -63,8 +71,14 @@ export function GscCard({
   const [subTab, setSubTab] = useState<GscSubTab>('priority');
   const isDark = theme === 'dark';
   const strokeColor = isDark ? '#DEC58C' : '#162E52';
+  const compareStrokeColor = isDark ? '#94A3B8' : '#B5945B';
   const gridColor = isDark ? '#253652' : '#E2DACB';
   const tickColor = isDark ? '#CBD5E1' : '#475569';
+  const compareSeriesLabel =
+    compareMode === 'yoy' ? 'Même période N-1' : '28 jours précédents';
+  const hasCompareSeries = Boolean(
+    data?.timeSeries.some((pt) => typeof pt.compareClicks === 'number')
+  );
 
   return (
     <Card
@@ -174,53 +188,128 @@ export function GscCard({
               <p className="mt-1 tabular-nums text-2xl font-bold tracking-tight text-navy dark:text-white">
                 {data.kpis.position.toFixed(1)}
               </p>
-              <DeltaPill value={data.kpis.positionDelta} invert suffix="" />
+              <DeltaPill
+                value={data.kpis.positionDelta}
+                invert
+                suffix=" pos."
+                title={`Position moyenne : ${(data.kpis.position - data.kpis.positionDelta).toFixed(1)} → ${data.kpis.position.toFixed(1)} (${data.kpis.positionDelta <= 0 ? 'amélioration' : 'recul'})`}
+              />
             </div>
           </div>
 
           {/* Chart */}
-          <div className={`rounded-xl border border-sand-subtle bg-ivory-surface/50 p-3 dark:border-midnight-border dark:bg-midnight-elevated/40 ${compact ? 'h-52 w-full' : 'h-60 w-full'}`}>
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={data.timeSeries} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
-                <defs>
-                  <linearGradient id="bpClicks" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor={strokeColor} stopOpacity={isDark ? 0.34 : 0.26} />
-                    <stop offset="95%" stopColor={strokeColor} stopOpacity={0.02} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke={gridColor} vertical={false} />
-                <XAxis
-                  dataKey="date"
-                  tick={{ fontSize: 11, fill: tickColor }}
-                  tickFormatter={(v: string) => v.slice(5)}
-                  axisLine={false}
-                  tickLine={false}
+          <div className="rounded-xl border border-sand-subtle bg-ivory-surface/50 p-3 dark:border-midnight-border dark:bg-midnight-elevated/40">
+            <div className="mb-2 flex flex-wrap items-center justify-end gap-4 px-1 text-[11px] font-medium text-slate-600 dark:text-slate-300">
+              <span className="inline-flex items-center gap-1.5">
+                <span
+                  className="inline-block h-0.5 w-4 rounded-full"
+                  style={{ backgroundColor: strokeColor }}
                 />
-                <YAxis
-                  tick={{ fontSize: 11, fill: tickColor }}
-                  axisLine={false}
-                  tickLine={false}
-                />
-                <Tooltip
-                  contentStyle={{
-                    borderRadius: 12,
-                    border: isDark ? '1px solid #344A6E' : '1px solid #C8BCA8',
-                    backgroundColor: isDark ? '#111C2F' : '#FFFFFF',
-                    color: isDark ? '#F8FAFC' : '#162E52',
-                    boxShadow: '0 8px 20px rgba(14, 31, 56, 0.14)',
-                    fontSize: 12,
-                  }}
-                />
-                <Area
-                  type="monotone"
-                  dataKey="clicks"
-                  name="Clics"
-                  stroke={strokeColor}
-                  strokeWidth={2.5}
-                  fill="url(#bpClicks)"
-                />
-              </AreaChart>
-            </ResponsiveContainer>
+                Période actuelle
+              </span>
+              {hasCompareSeries && (
+                <span className="inline-flex items-center gap-1.5">
+                  <span
+                    className="inline-block h-0 w-4 border-t-2 border-dashed"
+                    style={{ borderColor: compareStrokeColor }}
+                  />
+                  {compareSeriesLabel}
+                </span>
+              )}
+            </div>
+            <div className={compact ? 'h-48 w-full' : 'h-56 w-full'}>
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={data.timeSeries} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
+                  <defs>
+                    <linearGradient id="bpClicks" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor={strokeColor} stopOpacity={isDark ? 0.34 : 0.26} />
+                      <stop offset="95%" stopColor={strokeColor} stopOpacity={0.02} />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid strokeDasharray="3 3" stroke={gridColor} vertical={false} />
+                  <XAxis
+                    dataKey="date"
+                    tick={{ fontSize: 11, fill: tickColor }}
+                    tickFormatter={(v: string) => v.slice(5)}
+                    axisLine={false}
+                    tickLine={false}
+                  />
+                  <YAxis
+                    tick={{ fontSize: 11, fill: tickColor }}
+                    axisLine={false}
+                    tickLine={false}
+                  />
+                  <Tooltip
+                    content={({ active, payload }) => {
+                      if (!active || !payload?.length) return null;
+                      const pt = payload[0]?.payload as {
+                        date: string;
+                        clicks: number;
+                        compareDate?: string;
+                        compareClicks?: number;
+                      };
+                      return (
+                        <div
+                          className="rounded-xl border px-3 py-2 text-xs shadow-lg"
+                          style={{
+                            borderColor: isDark ? '#344A6E' : '#C8BCA8',
+                            backgroundColor: isDark ? '#111C2F' : '#FFFFFF',
+                            color: isDark ? '#F8FAFC' : '#162E52',
+                          }}
+                        >
+                          <div className="flex items-center justify-between gap-4">
+                            <span className="inline-flex items-center gap-1.5 font-medium">
+                              <span
+                                className="inline-block h-2 w-2 rounded-full"
+                                style={{ backgroundColor: strokeColor }}
+                              />
+                              {pt.date}
+                            </span>
+                            <span className="tabular-nums font-bold">
+                              {formatNumber(pt.clicks)} clics
+                            </span>
+                          </div>
+                          {typeof pt.compareClicks === 'number' && (
+                            <div className="mt-1 flex items-center justify-between gap-4 text-slate-600 dark:text-slate-300">
+                              <span className="inline-flex items-center gap-1.5 font-medium">
+                                <span
+                                  className="inline-block h-2 w-2 rounded-full"
+                                  style={{ backgroundColor: compareStrokeColor }}
+                                />
+                                {pt.compareDate ?? compareSeriesLabel}
+                              </span>
+                              <span className="tabular-nums font-semibold">
+                                {formatNumber(pt.compareClicks)} clics
+                              </span>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    }}
+                  />
+                  {hasCompareSeries && (
+                    <Area
+                      type="monotone"
+                      dataKey="compareClicks"
+                      name={compareSeriesLabel}
+                      stroke={compareStrokeColor}
+                      strokeWidth={2}
+                      strokeDasharray="4 4"
+                      fill="none"
+                      dot={false}
+                    />
+                  )}
+                  <Area
+                    type="monotone"
+                    dataKey="clicks"
+                    name="Période actuelle"
+                    stroke={strokeColor}
+                    strokeWidth={2.5}
+                    fill="url(#bpClicks)"
+                  />
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
           </div>
 
           {/* Sub-tabs: Priority queries / Quick Wins / Declining Pages */}

@@ -147,6 +147,9 @@ export interface GscDailyPoint {
   date: string;
   clicks: number;
   impressions: number;
+  compareDate?: string;
+  compareClicks?: number;
+  compareImpressions?: number;
 }
 
 export interface GscQueryRow {
