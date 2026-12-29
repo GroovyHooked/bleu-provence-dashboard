@@ -79,15 +79,15 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   const githubToken = process.env.GITHUB_TOKEN;
   const githubRepo = process.env.GITHUB_REPO;
-  const vercelToken = process.env.VERCEL_TOKEN;
-  const vercelProjectId = process.env.VERCEL_PROJECT_ID;
-  const vercelTeamId = process.env.VERCEL_TEAM_ID;
+  const vercelToken = process.env.BP_VERCEL_TOKEN ?? process.env.VERCEL_TOKEN;
+  const vercelProjectId = process.env.BP_VERCEL_PROJECT_ID ?? process.env.VERCEL_PROJECT_ID;
+  const vercelTeamId = process.env.BP_VERCEL_TEAM_ID ?? process.env.VERCEL_TEAM_ID;
 
   const missingVars: string[] = [];
   if (!githubToken) missingVars.push('GITHUB_TOKEN');
   if (!githubRepo) missingVars.push('GITHUB_REPO');
-  if (!vercelToken) missingVars.push('VERCEL_TOKEN');
-  if (!vercelProjectId) missingVars.push('VERCEL_PROJECT_ID');
+  if (!vercelToken) missingVars.push('BP_VERCEL_TOKEN');
+  if (!vercelProjectId) missingVars.push('BP_VERCEL_PROJECT_ID');
 
   const githubConfigured = Boolean(githubToken && githubRepo);
   const vercelConfigured = Boolean(vercelToken && vercelProjectId);

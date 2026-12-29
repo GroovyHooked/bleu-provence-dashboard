@@ -55,9 +55,9 @@ gh repo create bleu-provence-dashboard --private --source=. --push
 | `JWT_SECRET` | Secret de signature JWT (`openssl rand -hex 32`) |
 | `CRON_SECRET` | Secret vérifié par `/api/cron/*` (`openssl rand -hex 24`) |
 | `GITHUB_TOKEN` | Fine-grained PAT GitHub (lecture seule sur Contents & Pull Requests) |
-| `VERCEL_TOKEN` | Token API Vercel (lecture seule sur Deployments) |
+| `BP_VERCEL_TOKEN` | Token API Vercel (lecture seule sur Deployments) |
 
-*(Pensez aussi à `GITHUB_REPO` au format `owner/repo` et `VERCEL_PROJECT_ID` — ainsi que `VERCEL_TEAM_ID` si le projet est dans une équipe — pour afficher les données GitHub et Vercel.)*
+*(Préfixe `BP_` obligatoire car les noms `VERCEL_*` sont réservés par Vercel. Pensez aussi à `GITHUB_REPO` au format `owner/repo` et `BP_VERCEL_PROJECT_ID` — ainsi que `BP_VERCEL_TEAM_ID` si le projet est dans une équipe — pour afficher les données GitHub et Vercel.)*
 
 ### Connecteurs progressifs (optionnels)
 
