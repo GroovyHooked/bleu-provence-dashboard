@@ -4,16 +4,24 @@ const memoryStore = new Map<string, { value: unknown; expiresAt: number | null }
 
 let cachedClient: Redis | null = null;
 
+function getRedisCredentials(): { url: string; token: string } | null {
+  const url = process.env.UPSTASH_REDIS_REST_URL ?? process.env.KV_REST_API_URL;
+  const token = process.env.UPSTASH_REDIS_REST_TOKEN ?? process.env.KV_REST_API_TOKEN;
+  if (!url || !token) return null;
+  return { url, token };
+}
+
 export function isRedisConfigured(): boolean {
-  return Boolean(process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN);
+  return Boolean(getRedisCredentials());
 }
 
 function getRedisClient(): Redis | null {
-  if (!isRedisConfigured()) return null;
+  const creds = getRedisCredentials();
+  if (!creds) return null;
   if (!cachedClient) {
     cachedClient = new Redis({
-      url: process.env.UPSTASH_REDIS_REST_URL!,
-      token: process.env.UPSTASH_REDIS_REST_TOKEN!,
+      url: creds.url,
+      token: creds.token,
     });
   }
   return cachedClient;
