@@ -79,14 +79,15 @@ async function generateReviewReply(
   const prompt = [
     'You are writing an official Google Business Profile owner reply on behalf of Bleu Provence (French fine-dining restaurant & Wine Spectator Grand Award cellar in Naples, FL).',
     toneNote,
-    'Keep the reply concise (3-4 sentences), natural, refined English, signed "Warmly, The Bleu Provence Team". Return plain text only (no markdown, no quotes).',
+    'IMPORTANT: Reply in the EXACT SAME LANGUAGE as the guest review (if the review is in French, reply in refined French signed "Chaleureusement, L\'équipe Bleu Provence"; if in English, reply in refined English signed "Warmly, The Bleu Provence Team").',
+    'Keep the reply concise (3-4 sentences). Return plain text only (no markdown, no quotes).',
     '',
     `Guest: ${author}`,
     `Rating: ${rating}/5`,
     `Review: ${text || '(No written comment, star rating only)'}`,
   ].join('\n');
 
-  return generateGeminiText({ prompt, temperature: 0.5 });
+  return generateGeminiText({ prompt, temperature: 0.5, maxOutputTokens: 400 });
 }
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
