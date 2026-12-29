@@ -63,8 +63,18 @@ export function GscCard({ data, isLoading, compact = false }: GscCardProps) {
         <div className="space-y-5">
           {!data.configured && (
             <div className="rounded-xl border border-amber-200 bg-amber-50/80 px-3 py-2 text-xs text-amber-800 dark:border-amber-800/60 dark:bg-amber-950/40 dark:text-amber-300">
-              Mode aperçu — Ajouter <code className="font-mono font-semibold">GSC_SERVICE_ACCOUNT_JSON</code> dans Vercel pour activer les données réelles.
-              {data.error ? ` (${data.error})` : ''}
+              {data.error ? (
+                <>
+                  <strong>Erreur Search Console</strong> (propriété{' '}
+                  <code className="font-mono">{data.siteUrl}</code>) : {data.error}
+                </>
+              ) : (
+                <>
+                  Mode aperçu — Ajouter{' '}
+                  <code className="font-mono font-semibold">GSC_SERVICE_ACCOUNT_JSON</code> dans
+                  Vercel pour activer les données réelles.
+                </>
+              )}
             </div>
           )}
 

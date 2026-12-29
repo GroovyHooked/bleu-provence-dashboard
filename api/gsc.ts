@@ -156,7 +156,16 @@ async function queryGsc(
   });
 
   if (!res.ok) {
-    throw new Error(`API GSC : HTTP ${res.status}`);
+    let detail = `HTTP ${res.status}`;
+    try {
+      const errJson = (await res.json()) as { error?: { message?: string } };
+      if (errJson.error?.message) {
+        detail = `HTTP ${res.status} — ${errJson.error.message}`;
+      }
+    } catch {
+      // ignore parse failure
+    }
+    throw new Error(`API GSC : ${detail}`);
   }
   const data = (await res.json()) as { rows?: GscApiRow[] };
   return data.rows ?? [];
