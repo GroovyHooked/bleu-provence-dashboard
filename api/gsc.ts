@@ -187,6 +187,30 @@ function sumTotals(rows: GscApiRow[]) {
   return { clicks, impressions, ctr, position };
 }
 
+async function getOAuthRefreshAccessToken(): Promise<string | null> {
+  const clientId = process.env.GSC_OAUTH_CLIENT_ID;
+  const clientSecret = process.env.GSC_OAUTH_CLIENT_SECRET;
+  const refreshToken = process.env.GSC_OAUTH_REFRESH_TOKEN;
+  if (!clientId || !clientSecret || !refreshToken) return null;
+
+  const res = await fetch('https://oauth2.googleapis.com/token', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({
+      client_id: clientId,
+      client_secret: clientSecret,
+      refresh_token: refreshToken,
+      grant_type: 'refresh_token',
+    }).toString(),
+  });
+
+  if (!res.ok) {
+    throw new Error(`OAuth Refresh Google échoué (HTTP ${res.status})`);
+  }
+  const data = (await res.json()) as { access_token: string };
+  return data.access_token;
+}
+
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (!(await requireAuth(req, res))) return;
   if (req.method !== 'GET') {
@@ -196,15 +220,25 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   const siteUrl = process.env.GSC_SITE_URL ?? 'https://www.bleuprovencenaples.com/';
   const rawSa = process.env.GSC_SERVICE_ACCOUNT_JSON;
+  const hasOAuth = Boolean(
+    process.env.GSC_OAUTH_CLIENT_ID &&
+      process.env.GSC_OAUTH_CLIENT_SECRET &&
+      process.env.GSC_OAUTH_REFRESH_TOKEN
+  );
 
-  if (!rawSa) {
+  if (!hasOAuth && !rawSa) {
     res.setHeader('Cache-Control', 'no-store');
     return res.status(200).json(buildDemoData(siteUrl));
   }
 
   try {
-    const sa = JSON.parse(rawSa) as ServiceAccountJson;
-    const accessToken = await getGoogleAccessToken(sa);
+    let accessToken: string;
+    if (hasOAuth) {
+      accessToken = (await getOAuthRefreshAccessToken())!;
+    } else {
+      const sa = JSON.parse(rawSa!) as ServiceAccountJson;
+      accessToken = await getGoogleAccessToken(sa);
+    }
 
     const end = new Date();
     end.setDate(end.getDate() - 2); // GSC data lag ~2 days
