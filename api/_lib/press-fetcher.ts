@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import * as cheerio from 'cheerio';
-import type { PressArticle, PressSentiment } from './types';
+import type { PressArticle, PressSentiment } from './types.js';
 
 export const PRESS_CACHE_KEY = 'bp:press:items';
 export const PRESS_SUMMARY_CACHE_KEY = 'bp:press:summary';

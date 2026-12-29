@@ -3,7 +3,7 @@ import {
   buildSessionCookieHeader,
   signSessionToken,
   verifyDashboardPassword,
-} from '../_lib/auth';
+} from '../_lib/auth.js';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== 'POST') {
@@ -36,7 +36,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const token = await signSessionToken();
     res.setHeader('Set-Cookie', buildSessionCookieHeader(token));
     return res.status(200).json({ authenticated: true });
-  } catch {
-    return res.status(500).json({ error: 'Erreur lors de la connexion.' });
+  } catch (err) {
+    return res.status(500).json({
+      error: err instanceof Error ? err.message : 'Erreur lors de la connexion.',
+    });
   }
 }

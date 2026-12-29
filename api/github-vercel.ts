@@ -1,11 +1,11 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { requireAuth } from './_lib/auth';
+import { requireAuth } from './_lib/auth.js';
 import type {
   GitHubCommit,
   GitHubPullRequest,
   GithubVercelResponse,
   VercelDeployment,
-} from './_lib/types';
+} from './_lib/types.js';
 
 interface RawCommit {
   sha: string;

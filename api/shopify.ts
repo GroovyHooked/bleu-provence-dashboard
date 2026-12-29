@@ -1,6 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { requireAuth } from './_lib/auth';
-import type { ShopifyLowStockProduct, ShopifyOrder, ShopifyResponse } from './_lib/types';
+import { requireAuth } from './_lib/auth.js';
+import type { ShopifyLowStockProduct, ShopifyOrder, ShopifyResponse } from './_lib/types.js';
 
 function buildDemoData(storeDomain: string, error?: string): ShopifyResponse {
   const now = Date.now();

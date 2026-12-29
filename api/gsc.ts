@@ -1,7 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { importPKCS8, SignJWT } from 'jose';
-import { requireAuth } from './_lib/auth';
-import type { GscDailyPoint, GscQueryRow, GscResponse } from './_lib/types';
+import { requireAuth } from './_lib/auth.js';
+import type { GscDailyPoint, GscQueryRow, GscResponse } from './_lib/types.js';
 
 const PRIORITY_QUERIES = [
   'french restaurant naples fl',

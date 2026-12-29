@@ -6,7 +6,7 @@ import type {
   SitemapCheck,
   WebVitalMetricSet,
   WebVitalRouteResult,
-} from './types';
+} from './types.js';
 
 export const SEO_TECH_CACHE_KEY = 'bp:seo-tech:latest';
 const BASE_URL = 'https://www.bleuprovencenaples.com';

@@ -1,7 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { verifyCronAuth } from '../_lib/auth';
-import { cacheSet } from '../_lib/redis';
-import { runSeoTechScan, SEO_TECH_CACHE_KEY } from '../_lib/seo-scanner';
+import { verifyCronAuth } from '../_lib/auth.js';
+import { cacheSet } from '../_lib/redis.js';
+import { runSeoTechScan, SEO_TECH_CACHE_KEY } from '../_lib/seo-scanner.js';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (!verifyCronAuth(req)) {

@@ -1,8 +1,8 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { requireAuth } from './_lib/auth';
-import { PRESS_CACHE_KEY, PRESS_SUMMARY_CACHE_KEY, runPressWatch } from './_lib/press-fetcher';
-import { cacheGet, cacheSet } from './_lib/redis';
-import type { PressArticle, PressResponse } from './_lib/types';
+import { requireAuth } from './_lib/auth.js';
+import { PRESS_CACHE_KEY, PRESS_SUMMARY_CACHE_KEY, runPressWatch } from './_lib/press-fetcher.js';
+import { cacheGet, cacheSet } from './_lib/redis.js';
+import type { PressArticle, PressResponse } from './_lib/types.js';
 
 const PRESS_TTL_SECONDS = 60 * 60 * 24 * 14; // 14 jours
 

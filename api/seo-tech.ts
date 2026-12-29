@@ -1,8 +1,8 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { requireAuth } from './_lib/auth';
-import { cacheGet, cacheSet } from './_lib/redis';
-import { runSeoTechScan, SEO_TECH_CACHE_KEY } from './_lib/seo-scanner';
-import type { SeoTechReport } from './_lib/types';
+import { requireAuth } from './_lib/auth.js';
+import { cacheGet, cacheSet } from './_lib/redis.js';
+import { runSeoTechScan, SEO_TECH_CACHE_KEY } from './_lib/seo-scanner.js';
+import type { SeoTechReport } from './_lib/types.js';
 
 const CACHE_TTL_SECONDS = 60 * 60 * 24 * 7; // 7 jours
 

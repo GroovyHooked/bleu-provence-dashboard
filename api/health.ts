@@ -1,6 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { requireAuth } from './_lib/auth';
-import type { HealthEndpoint, HealthResponse } from './_lib/types';
+import { requireAuth } from './_lib/auth.js';
+import type { HealthEndpoint, HealthResponse } from './_lib/types.js';
 
 const TARGETS: Array<Pick<HealthEndpoint, 'id' | 'label' | 'url'>> = [
   { id: 'site', label: 'Site', url: 'https://www.bleuprovencenaples.com' },
