@@ -6,6 +6,7 @@ import { GscCard } from '../components/marketing/GscCard';
 import { PressWatchCard } from '../components/marketing/PressWatchCard';
 import { ShopifyCard } from '../components/marketing/ShopifyCard';
 import { QuickLinksCard } from '../components/marketing/QuickLinksCard';
+import { ReviewsCard } from '../components/marketing/ReviewsCard';
 import { SeoTechCard } from '../components/dev/SeoTechCard';
 import { GithubVercelCard } from '../components/dev/GithubVercelCard';
 import { WebVitalsCard } from '../components/dev/WebVitalsCard';
@@ -16,12 +17,13 @@ import {
   useHealth,
   usePressWatch,
   useRefreshPress,
+  useReviews,
   useRunSeoTechScan,
   useSeoTech,
   useShopify,
   useTogglePressBookmark,
 } from '../hooks/useDashboardData';
-import type { DashboardTab, PriorityAlert } from '../lib/types';
+import type { DashboardTab, GscCompareMode, PriorityAlert } from '../lib/types';
 
 interface DashboardProps {
   theme: 'light' | 'dark';
@@ -37,6 +39,7 @@ const TABS: Array<{ id: DashboardTab; label: string; icon: typeof LayoutDashboar
 
 export function Dashboard({ theme, onToggleTheme, onLogout }: DashboardProps) {
   const [activeTab, setActiveTab] = useState<DashboardTab>('morning');
+  const [gscCompareMode, setGscCompareMode] = useState<GscCompareMode>('prev');
   const queryClient = useQueryClient();
 
   const health = useHealth(true);
@@ -46,7 +49,8 @@ export function Dashboard({ theme, onToggleTheme, onLogout }: DashboardProps) {
   const press = usePressWatch(true);
   const refreshPress = useRefreshPress();
   const toggleBookmark = useTogglePressBookmark();
-  const gsc = useGsc(true);
+  const gsc = useGsc(true, gscCompareMode);
+  const reviews = useReviews(true);
   const shopify = useShopify(true);
 
   const isRefreshing =
@@ -55,6 +59,7 @@ export function Dashboard({ theme, onToggleTheme, onLogout }: DashboardProps) {
     githubVercel.isFetching ||
     press.isFetching ||
     gsc.isFetching ||
+    reviews.isFetching ||
     shopify.isFetching;
 
   const handleGlobalRefresh = () => {
@@ -124,8 +129,19 @@ export function Dashboard({ theme, onToggleTheme, onLogout }: DashboardProps) {
       });
     }
 
+    // 5. Low-rating Google Business Profile reviews (≤ 3★)
+    if (reviews.data?.configured && reviews.data.lowRatingCount > 0) {
+      list.push({
+        id: 'gbp-low-reviews',
+        severity: 'warning',
+        title: `${reviews.data.lowRatingCount} avis Google ≤ 3★ à traiter`,
+        detail: 'Un brouillon de réponse IA est disponible dans Marketing & SEO.',
+        tab: 'marketing',
+      });
+    }
+
     return list;
-  }, [health.data, githubVercel.data, seoTech.data]);
+  }, [health.data, githubVercel.data, seoTech.data, reviews.data]);
 
   return (
     <div className="min-h-screen bg-ivory dark:bg-[#0B1220]">
@@ -173,7 +189,13 @@ export function Dashboard({ theme, onToggleTheme, onLogout }: DashboardProps) {
         {activeTab === 'morning' && (
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
             <div className="lg:col-span-7">
-              <GscCard data={gsc.data} isLoading={gsc.isLoading} compact />
+              <GscCard
+                data={gsc.data}
+                isLoading={gsc.isLoading}
+                compareMode={gscCompareMode}
+                onCompareModeChange={setGscCompareMode}
+                compact
+              />
             </div>
             <div className="lg:col-span-5">
               <SeoTechCard
@@ -196,6 +218,7 @@ export function Dashboard({ theme, onToggleTheme, onLogout }: DashboardProps) {
               />
             </div>
             <div className="flex flex-col gap-5 lg:col-span-5">
+              <ReviewsCard data={reviews.data} isLoading={reviews.isLoading} compact />
               <GithubVercelCard data={githubVercel.data} isLoading={githubVercel.isLoading} compact />
               <ShopifyCard data={shopify.data} isLoading={shopify.isLoading} compact />
             </div>
@@ -205,10 +228,15 @@ export function Dashboard({ theme, onToggleTheme, onLogout }: DashboardProps) {
         {activeTab === 'marketing' && (
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
             <div className="lg:col-span-7">
-              <GscCard data={gsc.data} isLoading={gsc.isLoading} />
+              <GscCard
+                data={gsc.data}
+                isLoading={gsc.isLoading}
+                compareMode={gscCompareMode}
+                onCompareModeChange={setGscCompareMode}
+              />
             </div>
             <div className="lg:col-span-5">
-              <ShopifyCard data={shopify.data} isLoading={shopify.isLoading} />
+              <ReviewsCard data={reviews.data} isLoading={reviews.isLoading} />
             </div>
             <div className="lg:col-span-7">
               <PressWatchCard
@@ -219,7 +247,8 @@ export function Dashboard({ theme, onToggleTheme, onLogout }: DashboardProps) {
                 onToggleBookmark={(id, bookmarked) => toggleBookmark.mutate({ id, bookmarked })}
               />
             </div>
-            <div className="lg:col-span-5">
+            <div className="flex flex-col gap-5 lg:col-span-5">
+              <ShopifyCard data={shopify.data} isLoading={shopify.isLoading} />
               <QuickLinksCard />
             </div>
           </div>

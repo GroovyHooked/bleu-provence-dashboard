@@ -169,14 +169,66 @@ export interface GscKpis {
   positionDelta: number;
 }
 
+export type GscCompareMode = 'prev' | 'yoy';
+
+export interface GscDecliningPage {
+  page: string;
+  path: string;
+  clicks: number;
+  previousClicks: number;
+  clicksDelta: number;
+  clicksDeltaPct: number;
+  impressions: number;
+}
+
 export interface GscResponse {
   configured: boolean;
   siteUrl: string;
+  compareMode: GscCompareMode;
   periodLabel: string;
+  comparePeriodLabel: string;
   kpis: GscKpis;
   timeSeries: GscDailyPoint[];
   queries: GscQueryRow[];
+  quickWins: GscQueryRow[];
+  decliningPages: GscDecliningPage[];
   error?: string;
+}
+
+export interface PressDraftResponse {
+  instagram: string;
+  facebook: string;
+  newsletterSubject: string;
+  newsletterBody: string;
+  newsletterCta: string;
+  generatedAt: string;
+  cached?: boolean;
+}
+
+export interface GbpReview {
+  id: string;
+  author: string;
+  rating: number;
+  relativeTime: string;
+  publishedAt: string;
+  text: string;
+  needsAttention: boolean;
+}
+
+export interface GbpReviewsResponse {
+  configured: boolean;
+  placeName: string;
+  rating: number;
+  totalReviews: number;
+  googleMapsUri: string;
+  lowRatingCount: number;
+  reviews: GbpReview[];
+  error?: string;
+}
+
+export interface ReviewReplyResponse {
+  reply: string;
+  generatedAt: string;
 }
 
 export interface ShopifyOrder {

@@ -1,10 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiFetch } from '../lib/api';
 import type {
+  GbpReviewsResponse,
   GithubVercelResponse,
+  GscCompareMode,
   GscResponse,
   HealthResponse,
+  PressDraftResponse,
   PressResponse,
+  ReviewReplyResponse,
   SeoTechReport,
   ShopifyResponse,
 } from '../lib/types';
@@ -82,11 +86,46 @@ export function useTogglePressBookmark() {
   });
 }
 
-export function useGsc(enabled: boolean) {
+export function useGeneratePressDraft() {
+  return useMutation({
+    mutationFn: (payload: {
+      id: string;
+      title: string;
+      source: string;
+      url: string;
+      summary?: string;
+      force?: boolean;
+    }) =>
+      apiFetch<PressDraftResponse>('/api/press-draft', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      }),
+  });
+}
+
+export function useGsc(enabled: boolean, compareMode: GscCompareMode = 'prev') {
   return useQuery({
-    queryKey: ['gsc'],
-    queryFn: () => apiFetch<GscResponse>('/api/gsc'),
+    queryKey: ['gsc', compareMode],
+    queryFn: () => apiFetch<GscResponse>(`/api/gsc?compare=${compareMode}`),
     enabled,
+  });
+}
+
+export function useReviews(enabled: boolean) {
+  return useQuery({
+    queryKey: ['reviews'],
+    queryFn: () => apiFetch<GbpReviewsResponse>('/api/reviews'),
+    enabled,
+  });
+}
+
+export function useGenerateReviewReply() {
+  return useMutation({
+    mutationFn: (payload: { author: string; rating: number; text: string }) =>
+      apiFetch<ReviewReplyResponse>('/api/reviews', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      }),
   });
 }
 
