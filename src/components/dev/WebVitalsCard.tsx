@@ -25,7 +25,7 @@ function formatMs(ms: number | null): string {
 function MetricCell({ m }: { m: WebVitalMetricSet }) {
   if (m.error) {
     return (
-      <span className="text-[11px] text-slate-400" title={m.error}>
+      <span className="text-[11px] font-medium text-slate-600 dark:text-slate-400" title={m.error}>
         Indispo.
       </span>
     );
@@ -35,13 +35,13 @@ function MetricCell({ m }: { m: WebVitalMetricSet }) {
       <Badge variant={scoreVariant(m.performance)}>
         {m.performance !== null ? m.performance : '—'}
       </Badge>
-      <span className="tabular-nums text-slate-500 dark:text-slate-400">
+      <span className="tabular-nums font-medium text-slate-700 dark:text-slate-200">
         LCP {formatMs(m.lcpMs)}
       </span>
-      <span className="tabular-nums text-slate-500 dark:text-slate-400">
+      <span className="tabular-nums font-medium text-slate-700 dark:text-slate-200">
         INP {formatMs(m.inpMs)}
       </span>
-      <span className="tabular-nums text-slate-500 dark:text-slate-400">
+      <span className="tabular-nums font-medium text-slate-700 dark:text-slate-200">
         CLS {m.cls !== null ? m.cls : '—'}
       </span>
     </div>
@@ -65,29 +65,29 @@ export function WebVitalsCard({ data, isLoading }: WebVitalsCardProps) {
       {isLoading || !data ? (
         <Skeleton className="h-32 w-full" />
       ) : data.webVitals.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-sand py-6 text-center text-xs text-slate-500 dark:border-slate-700 dark:text-slate-400">
+        <div className="rounded-xl border border-dashed border-sand-strong py-6 text-center text-xs font-medium text-slate-600 dark:border-midnight-border-strong dark:text-slate-300">
           Aucune mesure PageSpeed dans ce scan. Cliquez sur « Lancer un scan maintenant » dans la carte SEO technique pour interroger PageSpeed Insights.
         </div>
       ) : (
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto rounded-xl border border-sand-subtle dark:border-midnight-border">
           <table className="w-full text-left text-xs">
             <thead>
-              <tr className="border-b border-sand text-[11px] uppercase tracking-wider text-slate-400 dark:border-slate-800">
-                <th className="py-2 pr-3 font-medium">Page</th>
-                <th className="py-2 px-2 font-medium">Mobile</th>
-                <th className="py-2 pl-2 font-medium">Desktop</th>
+              <tr className="border-b border-sand bg-ivory-surface text-[11px] uppercase tracking-wider text-navy/80 dark:border-midnight-border dark:bg-midnight-elevated dark:text-slate-200">
+                <th className="py-2.5 pl-3 pr-3 font-semibold">Page</th>
+                <th className="py-2.5 px-2 font-semibold">Mobile</th>
+                <th className="py-2.5 pl-2 pr-3 font-semibold">Desktop</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-sand/60 dark:divide-slate-800">
+            <tbody className="divide-y divide-sand-subtle dark:divide-midnight-border">
               {data.webVitals.map((row) => (
-                <tr key={row.path}>
-                  <td className="py-3 pr-3 font-mono text-[11px] font-semibold text-navy dark:text-sky-200">
+                <tr key={row.path} className="transition hover:bg-ivory-surface/80 dark:hover:bg-midnight-elevated/60">
+                  <td className="py-3 pl-3 pr-3 font-mono text-[11px] font-semibold text-navy dark:text-sky-200">
                     {row.path}
                   </td>
                   <td className="py-3 px-2">
                     <MetricCell m={row.mobile} />
                   </td>
-                  <td className="py-3 pl-2">
+                  <td className="py-3 pl-2 pr-3">
                     <MetricCell m={row.desktop} />
                   </td>
                 </tr>

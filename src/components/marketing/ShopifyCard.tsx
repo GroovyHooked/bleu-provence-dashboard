@@ -33,27 +33,33 @@ export function ShopifyCard({ data, isLoading, compact = false }: ShopifyCardPro
       ) : (
         <div className="space-y-4">
           {!data.configured && (
-            <div className="rounded-xl border border-amber-200 bg-amber-50/80 px-3 py-2 text-xs text-amber-800 dark:border-amber-800/60 dark:bg-amber-950/40 dark:text-amber-300">
+            <div className="rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900 dark:border-amber-700/70 dark:bg-amber-950/60 dark:text-amber-200">
               Mode aperçu — Ajouter <code className="font-mono font-semibold">SHOPIFY_ADMIN_TOKEN</code> dans Vercel pour suivre les vraies commandes.
             </div>
           )}
 
           <div className="grid grid-cols-3 gap-2.5">
-            <div className="rounded-xl border border-sand/70 bg-ivory/50 p-3 dark:border-slate-800 dark:bg-slate-800/50">
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">CA 30 j</p>
-              <p className="mt-1 tabular-nums text-base font-semibold text-navy dark:text-white">
+            <div className="rounded-xl border border-sand bg-ivory-surface p-3 dark:border-midnight-border dark:bg-midnight-elevated">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                CA 30 j
+              </p>
+              <p className="mt-1 tabular-nums text-lg font-bold tracking-tight text-navy dark:text-white">
                 {formatCurrency(data.revenue30d, data.currency)}
               </p>
             </div>
-            <div className="rounded-xl border border-sand/70 bg-ivory/50 p-3 dark:border-slate-800 dark:bg-slate-800/50">
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">Commandes</p>
-              <p className="mt-1 tabular-nums text-base font-semibold text-navy dark:text-white">
+            <div className="rounded-xl border border-sand bg-ivory-surface p-3 dark:border-midnight-border dark:bg-midnight-elevated">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                Commandes
+              </p>
+              <p className="mt-1 tabular-nums text-lg font-bold tracking-tight text-navy dark:text-white">
                 {data.orderCount30d}
               </p>
             </div>
-            <div className="rounded-xl border border-sand/70 bg-ivory/50 p-3 dark:border-slate-800 dark:bg-slate-800/50">
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">Panier moy.</p>
-              <p className="mt-1 tabular-nums text-base font-semibold text-navy dark:text-white">
+            <div className="rounded-xl border border-sand bg-ivory-surface p-3 dark:border-midnight-border dark:bg-midnight-elevated">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                Panier moy.
+              </p>
+              <p className="mt-1 tabular-nums text-lg font-bold tracking-tight text-navy dark:text-white">
                 {formatCurrency(data.averageOrderValue, data.currency)}
               </p>
             </div>
@@ -62,22 +68,24 @@ export function ShopifyCard({ data, isLoading, compact = false }: ShopifyCardPro
           {!compact && (
             <>
               <div>
-                <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                <h3 className="mb-2 text-[11px] font-bold uppercase tracking-wider text-navy/75 dark:text-slate-300">
                   Dernières commandes
                 </h3>
-                <ul className="divide-y divide-sand/60 dark:divide-slate-800">
+                <ul className="divide-y divide-sand-subtle dark:divide-midnight-border">
                   {data.recentOrders.map((order) => (
-                    <li key={order.id} className="flex items-center justify-between py-2 text-xs">
+                    <li key={order.id} className="flex items-center justify-between py-2.5 text-xs">
                       <div className="min-w-0">
                         <span className="font-semibold text-navy dark:text-sky-200">
                           {order.name}
                         </span>{' '}
-                        <span className="text-slate-600 dark:text-slate-300">{order.customer}</span>
-                        <span className="ml-2 text-[11px] text-slate-400">
+                        <span className="font-medium text-slate-800 dark:text-slate-200">
+                          {order.customer}
+                        </span>
+                        <span className="ml-2 text-[11px] text-slate-600 dark:text-slate-400">
                           {formatRelativeDate(order.createdAt)}
                         </span>
                       </div>
-                      <span className="tabular-nums font-medium text-slate-800 dark:text-slate-100">
+                      <span className="tabular-nums font-semibold text-navy dark:text-white">
                         {formatCurrency(order.total, order.currency)}
                       </span>
                     </li>
@@ -87,7 +95,7 @@ export function ShopifyCard({ data, isLoading, compact = false }: ShopifyCardPro
 
               {data.lowStockProducts.length > 0 && (
                 <div>
-                  <h3 className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-400">
+                  <h3 className="mb-2 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-amber-800 dark:text-amber-300">
                     <AlertCircle className="h-3.5 w-3.5" />
                     Stocks faibles (≤ 5)
                   </h3>
@@ -95,9 +103,9 @@ export function ShopifyCard({ data, isLoading, compact = false }: ShopifyCardPro
                     {data.lowStockProducts.slice(0, 5).map((item) => (
                       <li
                         key={item.id}
-                        className="flex items-center justify-between rounded-lg border border-amber-100 bg-amber-50/50 px-3 py-1.5 text-xs dark:border-amber-900/40 dark:bg-amber-950/20"
+                        className="flex items-center justify-between rounded-lg border border-amber-200 bg-amber-50/80 px-3 py-2 text-xs dark:border-amber-800/60 dark:bg-amber-950/35"
                       >
-                        <span className="truncate pr-2 text-slate-700 dark:text-slate-200">
+                        <span className="truncate pr-2 font-medium text-slate-800 dark:text-slate-100">
                           {item.title}
                           {item.variantTitle ? ` · ${item.variantTitle}` : ''}
                         </span>

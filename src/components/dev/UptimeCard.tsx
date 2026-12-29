@@ -32,9 +32,9 @@ export function UptimeCard({ data, isLoading }: UptimeCardProps) {
           {data.endpoints.map((ep) => (
             <li
               key={ep.id}
-              className="flex items-center justify-between gap-3 rounded-xl border border-sand/80 bg-ivory/40 px-3.5 py-2.5 text-xs dark:border-slate-800 dark:bg-slate-800/40"
+              className="flex items-center justify-between gap-3 rounded-xl border border-sand bg-ivory-surface px-3.5 py-2.5 text-xs dark:border-midnight-border dark:bg-midnight-elevated"
             >
-              <div className="flex items-center gap-2.5 min-w-0">
+              <div className="flex min-w-0 items-center gap-2.5">
                 <span
                   className={`h-2.5 w-2.5 shrink-0 rounded-full ${
                     ep.ok ? 'bg-emerald-500' : 'bg-rose-500'
@@ -45,16 +45,18 @@ export function UptimeCard({ data, isLoading }: UptimeCardProps) {
                     href={ep.url}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-1 font-medium text-slate-800 hover:text-navy dark:text-slate-100"
+                    className="inline-flex items-center gap-1 font-semibold text-navy hover:text-navy-light dark:text-white dark:hover:text-champagne-light"
                   >
                     {ep.label}
-                    <ExternalLink className="h-3 w-3 opacity-40" />
+                    <ExternalLink className="h-3 w-3 opacity-60" />
                   </a>
-                  <p className="truncate font-mono text-[10px] text-slate-400">{ep.url}</p>
+                  <p className="truncate font-mono text-[10px] text-slate-600 dark:text-slate-300">
+                    {ep.url}
+                  </p>
                 </div>
               </div>
               <div className="flex shrink-0 items-center gap-2">
-                <span className="tabular-nums text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                <span className="tabular-nums text-[11px] font-semibold text-slate-700 dark:text-slate-200">
                   {ep.latencyMs} ms
                 </span>
                 <Badge variant={ep.ok ? 'emerald' : 'rose'}>

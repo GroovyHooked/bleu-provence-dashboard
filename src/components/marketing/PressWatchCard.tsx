@@ -51,7 +51,7 @@ function CopyButton({ text, label = 'Copier' }: { text: string; label?: string }
     <button
       type="button"
       onClick={() => void handleCopy()}
-      className="inline-flex items-center gap-1 rounded-lg border border-sand bg-white px-2 py-1 text-[11px] font-medium text-slate-600 transition hover:border-champagne hover:text-navy dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+      className="inline-flex items-center gap-1 rounded-lg border border-sand bg-white px-2.5 py-1 text-[11px] font-semibold text-navy transition hover:border-champagne hover:bg-ivory-surface dark:border-midnight-border-strong dark:bg-midnight-elevated dark:text-slate-100 dark:hover:border-champagne/60"
     >
       {copied ? (
         <>
@@ -122,7 +122,7 @@ export function PressWatchCard({
           type="button"
           onClick={onRefresh}
           disabled={isRefreshing}
-          className="inline-flex items-center gap-1 rounded-lg border border-sand px-2.5 py-1 text-[11px] font-medium text-slate-600 transition hover:border-champagne hover:text-navy disabled:opacity-60 dark:border-slate-700 dark:text-slate-300"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-sand bg-white px-2.5 py-1.5 text-[11px] font-semibold text-navy transition hover:border-champagne hover:bg-ivory-surface disabled:opacity-60 dark:border-midnight-border-strong dark:bg-midnight-elevated dark:text-slate-100 dark:hover:border-champagne/60"
         >
           <RefreshCw className={`h-3 w-3 ${isRefreshing ? 'animate-spin' : ''}`} />
           Scanner
@@ -138,18 +138,18 @@ export function PressWatchCard({
       ) : (
         <div className="space-y-3">
           {data.aiSummary && (
-            <div className="flex items-start gap-2 rounded-xl border border-champagne/30 bg-champagne-soft/70 p-3 text-xs text-slate-700 dark:border-champagne/30 dark:bg-amber-950/20 dark:text-slate-200">
-              <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 text-champagne" />
+            <div className="flex items-start gap-2.5 rounded-xl border border-champagne/50 bg-champagne-soft p-3.5 text-xs leading-relaxed text-slate-800 dark:border-champagne/35 dark:bg-midnight-elevated dark:text-slate-100">
+              <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-champagne-dark dark:text-champagne-light" />
               <p>{data.aiSummary}</p>
             </div>
           )}
 
           {articles.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-sand py-8 text-center text-xs text-slate-500 dark:border-slate-700 dark:text-slate-400">
+            <div className="rounded-xl border border-dashed border-sand-strong py-8 text-center text-xs font-medium text-slate-600 dark:border-midnight-border-strong dark:text-slate-400">
               Aucune mention récente détectée sur les flux RSS.
             </div>
           ) : (
-            <ul className="divide-y divide-sand/60 dark:divide-slate-800">
+            <ul className="divide-y divide-sand-subtle dark:divide-midnight-border">
               {articles.map((article) => (
                 <li
                   key={article.id}
@@ -160,16 +160,16 @@ export function PressWatchCard({
                       href={article.url}
                       target="_blank"
                       rel="noreferrer"
-                      className="group inline-flex items-start gap-1 text-xs font-medium text-slate-800 transition hover:text-navy dark:text-slate-200 dark:hover:text-champagne-light"
+                      className="group inline-flex items-start gap-1.5 text-[13px] font-semibold leading-snug text-slate-900 transition hover:text-navy dark:text-slate-100 dark:hover:text-champagne-light"
                     >
                       <span className="line-clamp-2">{article.title}</span>
-                      <ExternalLink className="mt-0.5 h-3 w-3 shrink-0 opacity-40 transition group-hover:opacity-100" />
+                      <ExternalLink className="mt-0.5 h-3 w-3 shrink-0 text-slate-500 opacity-60 transition group-hover:opacity-100 dark:text-slate-400" />
                     </a>
-                    <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400">
-                      <span className="font-medium text-navy/80 dark:text-sky-200">
+                    <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[11px] text-slate-600 dark:text-slate-300">
+                      <span className="font-semibold text-navy dark:text-sky-200">
                         {article.source}
                       </span>
-                      <span>·</span>
+                      <span className="text-sand-strong dark:text-slate-500">·</span>
                       <span>{formatRelativeDate(article.publishedAt)}</span>
                       {sentimentBadge(article.sentiment)}
                       {article.bookmarked && (
@@ -178,7 +178,7 @@ export function PressWatchCard({
                           <button
                             type="button"
                             onClick={() => void handleOpenDraft(article)}
-                            className="inline-flex items-center gap-1 rounded-full bg-navy px-2.5 py-0.5 text-[11px] font-medium text-white transition hover:bg-navy-light dark:bg-champagne dark:text-slate-950"
+                            className="inline-flex items-center gap-1 rounded-full bg-navy px-2.5 py-0.5 text-[11px] font-semibold text-white shadow-sm transition hover:bg-navy-light dark:bg-champagne dark:text-midnight-canvas dark:hover:bg-champagne-light"
                           >
                             <PenLine className="h-3 w-3" />
                             Rédiger un post
@@ -193,8 +193,8 @@ export function PressWatchCard({
                     title={article.bookmarked ? 'Retirer de « À relayer »' : 'Marquer « À relayer »'}
                     className={`shrink-0 rounded-lg border p-1.5 transition ${
                       article.bookmarked
-                        ? 'border-champagne bg-champagne-soft text-[#7C632E] dark:bg-amber-950/40 dark:text-champagne-light'
-                        : 'border-sand text-slate-400 hover:border-champagne hover:text-navy dark:border-slate-700'
+                        ? 'border-champagne bg-champagne-soft text-champagne-dark dark:bg-champagne/20 dark:text-champagne-light'
+                        : 'border-sand bg-white text-slate-500 hover:border-champagne hover:text-navy dark:border-midnight-border-strong dark:bg-midnight-elevated dark:text-slate-300 dark:hover:border-champagne/60'
                     }`}
                   >
                     <Bookmark
@@ -209,14 +209,14 @@ export function PressWatchCard({
 
           {/* AI Post Draft Drawer */}
           {activeArticle && (
-            <div className="mt-4 rounded-2xl border border-champagne/40 bg-ivory/80 p-4 dark:border-champagne/30 dark:bg-slate-800/80">
+            <div className="mt-4 rounded-2xl border border-champagne/55 bg-ivory-surface p-4 shadow-sm dark:border-champagne/35 dark:bg-midnight-elevated">
               <div className="mb-3 flex items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <p className="flex items-center gap-1.5 text-xs font-semibold text-navy dark:text-champagne-light">
-                    <Sparkles className="h-3.5 w-3.5 text-champagne" />
+                  <p className="flex items-center gap-1.5 text-xs font-bold text-navy dark:text-champagne-light">
+                    <Sparkles className="h-3.5 w-3.5 text-champagne-dark dark:text-champagne-light" />
                     Brouillons prêts à publier (EN · ton Bleu Provence)
                   </p>
-                  <p className="mt-0.5 truncate text-[11px] text-slate-500 dark:text-slate-400">
+                  <p className="mt-0.5 truncate text-[11px] font-medium text-slate-600 dark:text-slate-300">
                     {activeArticle.source} — {activeArticle.title}
                   </p>
                 </div>
@@ -225,7 +225,7 @@ export function PressWatchCard({
                     type="button"
                     onClick={() => void handleOpenDraft(activeArticle, true)}
                     disabled={draftMutation.isPending}
-                    className="inline-flex items-center gap-1 rounded-lg border border-sand bg-white px-2 py-1 text-[11px] text-slate-600 hover:border-champagne hover:text-navy disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+                    className="inline-flex items-center gap-1 rounded-lg border border-sand bg-white px-2.5 py-1 text-[11px] font-semibold text-navy hover:border-champagne disabled:opacity-50 dark:border-midnight-border-strong dark:bg-midnight-card dark:text-slate-200"
                   >
                     <RefreshCw
                       className={`h-3 w-3 ${draftMutation.isPending ? 'animate-spin' : ''}`}
@@ -236,7 +236,7 @@ export function PressWatchCard({
                     type="button"
                     onClick={closeDraft}
                     aria-label="Fermer"
-                    className="rounded-lg border border-sand bg-white p-1 text-slate-500 hover:text-navy dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+                    className="rounded-lg border border-sand bg-white p-1 text-slate-600 hover:border-champagne hover:text-navy dark:border-midnight-border-strong dark:bg-midnight-card dark:text-slate-300"
                   >
                     <X className="h-3.5 w-3.5" />
                   </button>
@@ -244,59 +244,59 @@ export function PressWatchCard({
               </div>
 
               {draftMutation.isPending && !draft ? (
-                <div className="flex items-center gap-2 py-6 text-xs text-slate-500 dark:text-slate-400">
-                  <Loader2 className="h-4 w-4 animate-spin text-champagne" />
+                <div className="flex items-center gap-2 py-6 text-xs font-medium text-slate-600 dark:text-slate-300">
+                  <Loader2 className="h-4 w-4 animate-spin text-champagne-dark dark:text-champagne-light" />
                   Rédaction en cours avec Gemini...
                 </div>
               ) : draftError ? (
-                <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700 dark:border-rose-800/60 dark:bg-rose-950/40 dark:text-rose-300">
+                <div className="rounded-xl border border-rose-300 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-800 dark:border-rose-700/70 dark:bg-rose-950/60 dark:text-rose-200">
                   {draftError}
                 </div>
               ) : draft ? (
                 <div className="space-y-3">
                   {/* Instagram */}
-                  <div className="rounded-xl border border-sand bg-white p-3 dark:border-slate-700 dark:bg-slate-900">
+                  <div className="rounded-xl border border-sand bg-white p-3.5 dark:border-midnight-border dark:bg-midnight-card">
                     <div className="mb-1.5 flex items-center justify-between">
-                      <span className="text-[11px] font-semibold uppercase tracking-wider text-navy dark:text-sky-200">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-navy dark:text-champagne-light">
                         Instagram
                       </span>
                       <CopyButton text={draft.instagram} />
                     </div>
-                    <p className="whitespace-pre-line text-xs leading-relaxed text-slate-700 dark:text-slate-200">
+                    <p className="whitespace-pre-line text-xs leading-relaxed text-slate-800 dark:text-slate-200">
                       {draft.instagram}
                     </p>
                   </div>
 
                   {/* Facebook */}
-                  <div className="rounded-xl border border-sand bg-white p-3 dark:border-slate-700 dark:bg-slate-900">
+                  <div className="rounded-xl border border-sand bg-white p-3.5 dark:border-midnight-border dark:bg-midnight-card">
                     <div className="mb-1.5 flex items-center justify-between">
-                      <span className="text-[11px] font-semibold uppercase tracking-wider text-navy dark:text-sky-200">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-navy dark:text-champagne-light">
                         Facebook
                       </span>
                       <CopyButton text={draft.facebook} />
                     </div>
-                    <p className="whitespace-pre-line text-xs leading-relaxed text-slate-700 dark:text-slate-200">
+                    <p className="whitespace-pre-line text-xs leading-relaxed text-slate-800 dark:text-slate-200">
                       {draft.facebook}
                     </p>
                   </div>
 
                   {/* Constant Contact Newsletter */}
-                  <div className="rounded-xl border border-sand bg-white p-3 dark:border-slate-700 dark:bg-slate-900">
+                  <div className="rounded-xl border border-sand bg-white p-3.5 dark:border-midnight-border dark:bg-midnight-card">
                     <div className="mb-1.5 flex items-center justify-between">
-                      <span className="text-[11px] font-semibold uppercase tracking-wider text-navy dark:text-sky-200">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-navy dark:text-champagne-light">
                         Newsletter · Constant Contact
                       </span>
                       <CopyButton
                         text={`Subject: ${draft.newsletterSubject}\n\n${draft.newsletterBody}\n\n[${draft.newsletterCta}]`}
                       />
                     </div>
-                    <p className="text-xs font-semibold text-slate-800 dark:text-white">
+                    <p className="text-xs font-semibold text-navy dark:text-white">
                       Objet : {draft.newsletterSubject}
                     </p>
-                    <p className="mt-1 whitespace-pre-line text-xs leading-relaxed text-slate-700 dark:text-slate-200">
+                    <p className="mt-1 whitespace-pre-line text-xs leading-relaxed text-slate-800 dark:text-slate-200">
                       {draft.newsletterBody}
                     </p>
-                    <p className="mt-2 text-[11px] font-medium text-champagne">
+                    <p className="mt-2 text-[11px] font-semibold text-champagne-dark dark:text-champagne-light">
                       CTA : {draft.newsletterCta}
                     </p>
                   </div>

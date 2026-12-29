@@ -72,22 +72,22 @@ export function QuickLinksCard() {
               href={item.url}
               target="_blank"
               rel="noreferrer"
-              className="group flex items-center justify-between rounded-xl border border-sand/80 bg-ivory/40 px-3 py-2.5 transition hover:border-champagne hover:bg-white dark:border-slate-800 dark:bg-slate-800/40 dark:hover:bg-slate-800"
+              className="group flex items-center justify-between rounded-xl border border-sand bg-ivory-surface px-3 py-2.5 transition hover:border-champagne hover:bg-white hover:shadow-sm dark:border-midnight-border dark:bg-midnight-elevated dark:hover:border-champagne/60 dark:hover:bg-midnight-card"
             >
-              <div className="flex items-center gap-2.5 min-w-0">
-                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white text-navy shadow-sm dark:bg-slate-900 dark:text-champagne-light">
+              <div className="flex min-w-0 items-center gap-2.5">
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-sand-subtle bg-white text-navy shadow-sm transition group-hover:border-champagne/50 dark:border-midnight-border-strong dark:bg-midnight-card dark:text-champagne-light">
                   <Icon className="h-4 w-4" />
                 </div>
                 <div className="min-w-0">
-                  <p className="truncate text-xs font-medium text-slate-800 dark:text-slate-100">
+                  <p className="truncate text-xs font-semibold text-navy dark:text-white">
                     {item.label}
                   </p>
-                  <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
+                  <p className="truncate text-[11px] text-slate-600 dark:text-slate-300">
                     {item.desc}
                   </p>
                 </div>
               </div>
-              <ExternalLink className="h-3.5 w-3.5 shrink-0 text-slate-400 opacity-0 transition group-hover:opacity-100" />
+              <ExternalLink className="h-3.5 w-3.5 shrink-0 text-slate-500 opacity-50 transition group-hover:text-navy group-hover:opacity-100 dark:text-slate-400 dark:group-hover:text-champagne-light" />
             </a>
           );
         })}
