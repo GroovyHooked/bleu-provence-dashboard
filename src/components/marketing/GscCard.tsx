@@ -90,7 +90,7 @@ export function GscCard({
       }
       icon={<Search className="h-4 w-4" />}
       action={
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <div className="inline-flex rounded-lg border border-sand bg-ivory p-0.5 text-[11px] dark:border-midnight-border-strong dark:bg-midnight-elevated">
             <button
               type="button"

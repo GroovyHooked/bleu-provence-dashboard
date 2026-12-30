@@ -15,7 +15,7 @@ export function Card({ title, subtitle, icon, action, children, className = '' }
       className={`rounded-2xl border border-sand bg-white p-5 shadow-card transition-all duration-200 hover:border-sand-strong hover:shadow-card-hover dark:border-midnight-border dark:bg-midnight-card dark:shadow-card-dark dark:hover:border-midnight-border-strong dark:hover:shadow-card-dark-hover ${className}`}
     >
       {(title || action) && (
-        <header className="mb-4 flex items-start justify-between gap-3 border-b border-sand-subtle pb-3.5 dark:border-midnight-border/80">
+        <header className="mb-4 flex flex-col gap-3 border-b border-sand-subtle pb-3.5 sm:flex-row sm:items-start sm:justify-between dark:border-midnight-border/80">
           <div className="flex min-w-0 items-start gap-3">
             {icon && (
               <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-champagne/35 bg-champagne-soft text-navy shadow-sm dark:border-champagne/30 dark:bg-midnight-elevated dark:text-champagne-light">
@@ -33,7 +33,7 @@ export function Card({ title, subtitle, icon, action, children, className = '' }
               )}
             </div>
           </div>
-          {action && <div className="shrink-0">{action}</div>}
+          {action && <div className="sm:shrink-0">{action}</div>}
         </header>
       )}
       {children}

@@ -91,7 +91,7 @@ export function ReviewsCard({ data, isLoading, compact = false }: ReviewsCardPro
       icon={<MessageSquareHeart className="h-4 w-4" />}
       action={
         data ? (
-          <div className="flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
             {data.lowRatingCount > 0 && (
               <Badge variant="rose">
                 <AlertTriangle className="h-3 w-3" />
