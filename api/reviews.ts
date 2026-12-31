@@ -549,7 +549,12 @@ async function generateReviewReply(
     `Review: ${text || '(No written comment, star rating only)'}`,
   ].join('\n');
 
-  const result = await generateGeminiResult({ prompt, model, maxOutputTokens: 2048 });
+  const result = await generateGeminiResult({
+    prompt,
+    model,
+    maxOutputTokens: 2048,
+    feature: 'reviews',
+  });
   const bodyWithoutSignature = result.text
     .replace(/(?:warmly|chaleureusement),?\s*(?:the\s+bleu\s+provence\s+team|l['’]équipe\s+bleu\s+provence)\.?$/i, '')
     .trim();

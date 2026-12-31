@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { LayoutDashboard, Megaphone, Server } from 'lucide-react';
+import { Gauge, LayoutDashboard, Megaphone, Server } from 'lucide-react';
 import { TopBar } from '../components/TopBar';
 import { GscCard } from '../components/marketing/GscCard';
 import { PressWatchCard } from '../components/marketing/PressWatchCard';
@@ -11,17 +11,22 @@ import { SeoTechCard } from '../components/dev/SeoTechCard';
 import { GithubVercelCard } from '../components/dev/GithubVercelCard';
 import { WebVitalsCard } from '../components/dev/WebVitalsCard';
 import { UptimeCard } from '../components/dev/UptimeCard';
+import { AiQuotasTab } from '../components/ai/AiQuotasTab';
 import {
+  useAiQuotas,
   useGithubVercel,
   useGsc,
   useHealth,
   usePressWatch,
+  useRefreshAiCatalog,
   useRefreshPress,
+  useResetAiUsageToday,
   useReviews,
   useRunSeoTechScan,
   useSeoTech,
   useShopify,
   useTogglePressBookmark,
+  useUpdateAiQuotaConfig,
 } from '../hooks/useDashboardData';
 import type {
   DashboardTab,
@@ -41,6 +46,7 @@ const TABS: Array<{ id: DashboardTab; label: string; icon: typeof LayoutDashboar
   { id: 'morning', label: 'Vue Matinale', icon: LayoutDashboard },
   { id: 'marketing', label: 'Marketing & SEO', icon: Megaphone },
   { id: 'dev', label: 'Dev & Infra', icon: Server },
+  { id: 'ai', label: 'Quotas IA', icon: Gauge },
 ];
 
 export function Dashboard({ theme, onToggleTheme, onLogout }: DashboardProps) {
@@ -60,6 +66,10 @@ export function Dashboard({ theme, onToggleTheme, onLogout }: DashboardProps) {
   const gsc = useGsc(true, gscCompareMode);
   const reviews = useReviews(true, reviewSort, reviewFilter);
   const shopify = useShopify(true);
+  const aiQuotas = useAiQuotas(true);
+  const refreshAiCatalog = useRefreshAiCatalog();
+  const updateAiQuotaConfig = useUpdateAiQuotaConfig();
+  const resetAiUsageToday = useResetAiUsageToday();
 
   const isRefreshing =
     health.isFetching ||
@@ -68,7 +78,8 @@ export function Dashboard({ theme, onToggleTheme, onLogout }: DashboardProps) {
     press.isFetching ||
     gsc.isFetching ||
     reviews.isFetching ||
-    shopify.isFetching;
+    shopify.isFetching ||
+    aiQuotas.isFetching;
 
   const handleGlobalRefresh = () => {
     void queryClient.invalidateQueries({
@@ -148,8 +159,29 @@ export function Dashboard({ theme, onToggleTheme, onLogout }: DashboardProps) {
       });
     }
 
+    // 6. AI model quota alerts (HTTP 429 or >= 85% daily RPD)
+    for (const model of aiQuotas.data?.models ?? []) {
+      if (model.usedToday.rateLimited > 0) {
+        list.push({
+          id: `ai-429-${model.id}`,
+          severity: 'warning',
+          title: `Quota IA atteint : ${model.shortLabel}`,
+          detail: `${model.usedToday.rateLimited} erreur(s) 429 aujourd’hui — basculez vers un autre modèle dans Quotas IA.`,
+          tab: 'ai',
+        });
+      } else if (model.rpdPct !== null && model.rpdPct >= 85) {
+        list.push({
+          id: `ai-rpd-${model.id}`,
+          severity: 'warning',
+          title: `Quota journalier élevé : ${model.shortLabel} (${model.rpdPct}%)`,
+          detail: `${model.usedToday.requests} / ${model.limits.rpd} requêtes utilisées aujourd’hui.`,
+          tab: 'ai',
+        });
+      }
+    }
+
     return list;
-  }, [health.data, githubVercel.data, seoTech.data, reviews.data]);
+  }, [health.data, githubVercel.data, seoTech.data, reviews.data, aiQuotas.data]);
 
   return (
     <div className="min-h-screen bg-ivory dark:bg-midnight-canvas">
@@ -170,6 +202,13 @@ export function Dashboard({ theme, onToggleTheme, onLogout }: DashboardProps) {
           {TABS.map((tab) => {
             const Icon = tab.icon;
             const active = activeTab === tab.id;
+            const showAiWarningDot =
+              tab.id === 'ai' &&
+              Boolean(
+                aiQuotas.data?.models.some(
+                  (m) => m.status === 'critical' || m.status === 'warning'
+                )
+              );
             return (
               <button
                 key={tab.id}
@@ -183,6 +222,12 @@ export function Dashboard({ theme, onToggleTheme, onLogout }: DashboardProps) {
               >
                 <Icon className="h-3.5 w-3.5" />
                 {tab.label}
+                {showAiWarningDot && (
+                  <span
+                    className="h-2 w-2 rounded-full bg-amber-400"
+                    title="Un modèle IA approche ou a atteint son quota"
+                  />
+                )}
               </button>
             );
           })}
@@ -287,6 +332,24 @@ export function Dashboard({ theme, onToggleTheme, onLogout }: DashboardProps) {
               <WebVitalsCard data={seoTech.data} isLoading={seoTech.isLoading} />
             </div>
           </div>
+        )}
+
+        {activeTab === 'ai' && (
+          <AiQuotasTab
+            data={aiQuotas.data}
+            isLoading={aiQuotas.isLoading}
+            isRefreshingCatalog={refreshAiCatalog.isPending}
+            onRefreshCatalog={() => refreshAiCatalog.mutate()}
+            onSaveConfig={async (payload) => {
+              await updateAiQuotaConfig.mutateAsync(payload);
+            }}
+            isSavingConfig={updateAiQuotaConfig.isPending}
+            onResetToday={async () => {
+              await resetAiUsageToday.mutateAsync();
+            }}
+            isResettingToday={resetAiUsageToday.isPending}
+            theme={theme}
+          />
         )}
       </main>
     </div>

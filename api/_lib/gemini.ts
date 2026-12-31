@@ -1,4 +1,5 @@
-import type { GeminiModelId } from './types.js';
+import { recordAiUsage } from './ai-usage.js';
+import type { AiFeatureSource, GeminiModelId } from './types.js';
 
 const DEFAULT_GEMINI_MODELS = ['gemini-flash-lite-latest', 'gemini-flash-latest'];
 const REQUEST_TIMEOUT_MS = 45_000;
@@ -34,6 +35,7 @@ interface GeminiGenerateOptions {
   temperature?: number;
   jsonMode?: boolean;
   maxOutputTokens?: number;
+  feature?: AiFeatureSource;
 }
 
 export interface GeminiGenerateResult {
@@ -46,11 +48,19 @@ interface GeminiPart {
   thought?: boolean;
 }
 
+interface GeminiUsageMetadata {
+  promptTokenCount?: number;
+  candidatesTokenCount?: number;
+  thoughtsTokenCount?: number;
+  totalTokenCount?: number;
+}
+
 interface GeminiResponse {
   candidates?: Array<{
     content?: { parts?: GeminiPart[] };
     finishReason?: string;
   }>;
+  usageMetadata?: GeminiUsageMetadata;
   error?: { message?: string; status?: string };
 }
 
@@ -64,6 +74,7 @@ export async function generateGeminiResult(
 
   const requestedModel = parseGeminiModel(options.model);
   const configuredModel = process.env.GEMINI_MODEL?.trim();
+  const feature: AiFeatureSource = options.feature ?? 'press-watch';
 
   const modelsToTry =
     requestedModel !== 'auto'
@@ -77,6 +88,7 @@ export async function generateGeminiResult(
   for (const model of modelsToTry) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+    const startedAt = Date.now();
 
     try {
       const generationConfig: Record<string, unknown> = {
@@ -105,26 +117,34 @@ export async function generateGeminiResult(
         }
       );
 
+      const latencyMs = Date.now() - startedAt;
       const data = (await res.json().catch(() => ({}))) as GeminiResponse;
+      const usage = data.usageMetadata;
 
       if (res.ok) {
         const candidate = data.candidates?.[0];
         const finishReason = candidate?.finishReason;
 
         if (finishReason && finishReason !== 'STOP') {
+          let errMsg = `Réponse Gemini incomplète (${model}, finishReason=${finishReason}).`;
           if (finishReason === 'MAX_TOKENS') {
-            throw new Error(
-              `Réponse Gemini tronquée (${model}, finishReason=MAX_TOKENS).`
-            );
+            errMsg = `Réponse Gemini tronquée (${model}, finishReason=MAX_TOKENS).`;
+          } else if (finishReason === 'SAFETY' || finishReason === 'PROHIBITED_CONTENT') {
+            errMsg = `Réponse Gemini bloquée (${model}, finishReason=${finishReason}).`;
           }
-          if (finishReason === 'SAFETY' || finishReason === 'PROHIBITED_CONTENT') {
-            throw new Error(
-              `Réponse Gemini bloquée (${model}, finishReason=${finishReason}).`
-            );
-          }
-          throw new Error(
-            `Réponse Gemini incomplète (${model}, finishReason=${finishReason}).`
-          );
+          await recordAiUsage({
+            model,
+            requestedModel,
+            feature,
+            status: 'error',
+            promptTokens: usage?.promptTokenCount,
+            candidatesTokens: usage?.candidatesTokenCount,
+            thoughtsTokens: usage?.thoughtsTokenCount,
+            totalTokens: usage?.totalTokenCount,
+            latencyMs,
+            error: errMsg,
+          });
+          throw new Error(errMsg);
         }
 
         const parts = candidate?.content?.parts ?? [];
@@ -135,10 +155,34 @@ export async function generateGeminiResult(
           .trim();
 
         if (!text) {
-          throw new Error(
-            `Réponse Gemini vide (${model}${finishReason ? `, finishReason=${finishReason}` : ''}).`
-          );
+          const errMsg = `Réponse Gemini vide (${model}${finishReason ? `, finishReason=${finishReason}` : ''}).`;
+          await recordAiUsage({
+            model,
+            requestedModel,
+            feature,
+            status: 'error',
+            promptTokens: usage?.promptTokenCount,
+            candidatesTokens: usage?.candidatesTokenCount,
+            thoughtsTokens: usage?.thoughtsTokenCount,
+            totalTokens: usage?.totalTokenCount,
+            latencyMs,
+            error: errMsg,
+          });
+          throw new Error(errMsg);
         }
+
+        await recordAiUsage({
+          model,
+          requestedModel,
+          feature,
+          status: 'ok',
+          promptTokens: usage?.promptTokenCount,
+          candidatesTokens: usage?.candidatesTokenCount,
+          thoughtsTokens: usage?.thoughtsTokenCount,
+          totalTokens: usage?.totalTokenCount,
+          latencyMs,
+        });
+
         return { text, model };
       }
 
@@ -147,12 +191,37 @@ export async function generateGeminiResult(
         : `HTTP ${res.status}`;
       lastError = `Gemini API (${model}) : ${detail}`;
 
+      const isRateLimited =
+        res.status === 429 || data.error?.status === 'RESOURCE_EXHAUSTED';
+
+      await recordAiUsage({
+        model,
+        requestedModel,
+        feature,
+        status: isRateLimited ? 'rate_limited' : 'error',
+        promptTokens: usage?.promptTokenCount,
+        candidatesTokens: usage?.candidatesTokenCount,
+        thoughtsTokens: usage?.thoughtsTokenCount,
+        totalTokens: usage?.totalTokenCount,
+        latencyMs,
+        error: lastError,
+      });
+
       if (res.status !== 404) {
         throw new Error(lastError);
       }
     } catch (err) {
       if (err instanceof Error && err.name === 'AbortError') {
+        const latencyMs = Date.now() - startedAt;
         lastError = `Timeout Gemini (${model}, >${REQUEST_TIMEOUT_MS / 1000}s)`;
+        await recordAiUsage({
+          model,
+          requestedModel,
+          feature,
+          status: 'error',
+          latencyMs,
+          error: lastError,
+        });
         continue;
       }
       throw err;

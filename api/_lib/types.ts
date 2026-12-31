@@ -207,6 +207,123 @@ export type GeminiModelId =
   | 'gemini-flash-latest'
   | 'gemini-flash-lite-latest';
 
+export type AiFeatureSource = 'reviews' | 'press-draft' | 'press-watch';
+export type AiCallStatus = 'ok' | 'rate_limited' | 'error';
+export type AiTierId = 'free' | 'tier1' | 'tier2' | 'tier3';
+
+export interface AiModelQuotaLimits {
+  rpm: number;
+  tpm: number;
+  rpd: number;
+}
+
+export interface AiUsageEvent {
+  id: string;
+  timestamp: string;
+  model: string;
+  requestedModel: string;
+  feature: AiFeatureSource;
+  status: AiCallStatus;
+  promptTokens: number;
+  candidatesTokens: number;
+  thoughtsTokens: number;
+  totalTokens: number;
+  latencyMs: number;
+  error?: string;
+}
+
+export interface AiModelDailyUsage {
+  requests: number;
+  errors: number;
+  rateLimited: number;
+  promptTokens: number;
+  candidatesTokens: number;
+  thoughtsTokens: number;
+  totalTokens: number;
+  avgLatencyMs: number | null;
+  lastUsedAt: string | null;
+  lastStatus: AiCallStatus | null;
+  lastError: string | null;
+  lastRateLimitedAt: string | null;
+  byFeature: {
+    reviews: number;
+    pressDraft: number;
+    pressWatch: number;
+  };
+}
+
+export interface AiModelQuotaCardData {
+  id: string;
+  provider: 'gemini' | 'perplexity';
+  label: string;
+  shortLabel: string;
+  role: string;
+  hint: string;
+  isAlias: boolean;
+  thinkingEnabled: boolean;
+  isDefaultFallback: boolean;
+  liveAvailable: boolean | null;
+  liveDisplayName?: string;
+  liveDescription?: string;
+  inputTokenLimit: number | null;
+  outputTokenLimit: number | null;
+  limits: AiModelQuotaLimits;
+  defaultLimits: AiModelQuotaLimits;
+  isCustomLimits: boolean;
+  usedToday: AiModelDailyUsage;
+  liveWindow: {
+    rpm: number;
+    tpm: number;
+  };
+  status: 'ok' | 'warning' | 'critical' | 'unavailable';
+  rpdPct: number | null;
+  rpmPct: number | null;
+  tpmPct: number | null;
+}
+
+export interface AiDailyHistoryPoint {
+  datePt: string;
+  label: string;
+  requests: number;
+  errors: number;
+  rateLimited: number;
+  totalTokens: number;
+  byModel: Record<string, number>;
+}
+
+export interface AiQuotasResponse {
+  checkedAt: string;
+  quotaDatePt: string;
+  nextResetAt: string;
+  geminiConfigured: boolean;
+  perplexityConfigured: boolean;
+  redisConfigured: boolean;
+  configuredServerModel: string | null;
+  defaultFallbackOrder: string[];
+  tier: AiTierId;
+  catalogCheckedAt: string | null;
+  catalogError?: string;
+  totalsToday: {
+    requests: number;
+    errors: number;
+    rateLimited: number;
+    promptTokens: number;
+    candidatesTokens: number;
+    thoughtsTokens: number;
+    totalTokens: number;
+    liveRpm: number;
+    liveTpm: number;
+    byFeature: {
+      reviews: number;
+      pressDraft: number;
+      pressWatch: number;
+    };
+  };
+  models: AiModelQuotaCardData[];
+  history7d: AiDailyHistoryPoint[];
+  recentEvents: AiUsageEvent[];
+}
+
 export interface PressDraftResponse {
   instagram: string;
   facebook: string;

@@ -1,4 +1,5 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
+import { recordAiUsage } from './_lib/ai-usage.js';
 import { requireAuth } from './_lib/auth.js';
 import { generateGeminiResult, parseGeminiModel } from './_lib/gemini.js';
 import { cacheGet, cacheSet } from './_lib/redis.js';
@@ -17,6 +18,7 @@ interface DraftRequestBody {
 }
 
 async function generateWithPerplexity(prompt: string, apiKey: string): Promise<string> {
+  const startedAt = Date.now();
   const res = await fetch('https://api.perplexity.ai/chat/completions', {
     method: 'POST',
     headers: {
@@ -29,13 +31,32 @@ async function generateWithPerplexity(prompt: string, apiKey: string): Promise<s
       temperature: 0.65,
     }),
   });
+  const latencyMs = Date.now() - startedAt;
 
   if (!res.ok) {
-    throw new Error(`Perplexity API HTTP ${res.status}`);
+    const errMsg = `Perplexity API HTTP ${res.status}`;
+    await recordAiUsage({
+      model: 'perplexity/sonar',
+      feature: 'press-draft',
+      status: res.status === 429 ? 'rate_limited' : 'error',
+      latencyMs,
+      error: errMsg,
+    });
+    throw new Error(errMsg);
   }
   const data = (await res.json()) as {
     choices?: Array<{ message?: { content?: string } }>;
+    usage?: { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number };
   };
+  await recordAiUsage({
+    model: 'perplexity/sonar',
+    feature: 'press-draft',
+    status: 'ok',
+    promptTokens: data.usage?.prompt_tokens,
+    candidatesTokens: data.usage?.completion_tokens,
+    totalTokens: data.usage?.total_tokens,
+    latencyMs,
+  });
   return data.choices?.[0]?.message?.content ?? '';
 }
 
@@ -106,6 +127,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         model: selectedModel,
         jsonMode: true,
         maxOutputTokens: 2048,
+        feature: 'press-draft',
       });
       rawText = result.text;
       usedModel = result.model;

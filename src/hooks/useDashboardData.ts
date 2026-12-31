@@ -1,6 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiFetch } from '../lib/api';
 import type {
+  AiModelQuotaLimits,
+  AiQuotasResponse,
+  AiTierId,
   GbpReviewFilter,
   GbpReviewSort,
   GbpReviewsResponse,
@@ -73,6 +76,9 @@ export function useRefreshPress() {
     onSuccess: (data) => {
       queryClient.setQueryData(['press'], data);
     },
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: ['ai-quotas'] });
+    },
   });
 }
 
@@ -91,6 +97,7 @@ export function useTogglePressBookmark() {
 }
 
 export function useGeneratePressDraft() {
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (payload: {
       id: string;
@@ -105,6 +112,9 @@ export function useGeneratePressDraft() {
         method: 'POST',
         body: JSON.stringify(payload),
       }),
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: ['ai-quotas'] });
+    },
   });
 }
 
@@ -139,6 +149,7 @@ export function useReviews(
 }
 
 export function useGenerateReviewReply() {
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (payload: {
       author: string;
@@ -151,6 +162,9 @@ export function useGenerateReviewReply() {
         method: 'POST',
         body: JSON.stringify(payload),
       }),
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: ['ai-quotas'] });
+    },
   });
 }
 
@@ -173,5 +187,55 @@ export function useShopify(enabled: boolean) {
     queryKey: ['shopify'],
     queryFn: () => apiFetch<ShopifyResponse>('/api/shopify'),
     enabled,
+  });
+}
+
+export function useAiQuotas(enabled: boolean) {
+  return useQuery({
+    queryKey: ['ai-quotas'],
+    queryFn: () => apiFetch<AiQuotasResponse>('/api/ai-quotas'),
+    enabled,
+    refetchInterval: 60_000,
+  });
+}
+
+export function useRefreshAiCatalog() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => apiFetch<AiQuotasResponse>('/api/ai-quotas?refresh=1'),
+    onSuccess: (data) => {
+      queryClient.setQueryData(['ai-quotas'], data);
+    },
+  });
+}
+
+export function useUpdateAiQuotaConfig() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: {
+      tier?: AiTierId;
+      limits?: Record<string, Partial<AiModelQuotaLimits>>;
+      resetToDefaults?: boolean;
+    }) =>
+      apiFetch<AiQuotasResponse>('/api/ai-quotas', {
+        method: 'PUT',
+        body: JSON.stringify(payload),
+      }),
+    onSuccess: (data) => {
+      queryClient.setQueryData(['ai-quotas'], data);
+    },
+  });
+}
+
+export function useResetAiUsageToday() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () =>
+      apiFetch<AiQuotasResponse>('/api/ai-quotas', {
+        method: 'DELETE',
+      }),
+    onSuccess: (data) => {
+      queryClient.setQueryData(['ai-quotas'], data);
+    },
   });
 }

@@ -80,3 +80,55 @@
   }
 }
 
+/* Semantic <progress> quota meters (cross-browser WebKit + Firefox) */
+progress.bp-quota-progress {
+  appearance: none;
+  display: block;
+  inline-size: 100%;
+  block-size: 0.45rem;
+  border: 0 solid;
+  border-radius: 1e5px;
+  overflow: clip;
+  background: var(--quota-track, #eae2d4);
+  box-shadow: inset 0 1px 2px rgb(14 31 56 / 0.08);
+}
+
+.dark progress.bp-quota-progress {
+  background: var(--quota-track, #1c2c47);
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.35);
+}
+
+progress.bp-quota-progress::-webkit-progress-bar {
+  background: transparent;
+}
+
+progress.bp-quota-progress::-webkit-progress-value {
+  background: var(--quota-fill, #10b981);
+  border-radius: 1e5px;
+  transition: inline-size 0.3s ease;
+}
+
+progress.bp-quota-progress::-moz-progress-bar {
+  background: var(--quota-fill, #10b981);
+  border-radius: 1e5px;
+  transition: inline-size 0.3s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  progress.bp-quota-progress::-webkit-progress-value {
+    transition: none;
+  }
+
+  progress.bp-quota-progress::-moz-progress-bar {
+    transition: none;
+  }
+}
+
+/* Accessible scrollable table wrapper with sticky headers */
+.bp-quota-table-wrap {
+  overflow-x: auto;
+  max-inline-size: 100%;
+  container-type: inline-size;
+}
+
+

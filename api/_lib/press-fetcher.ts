@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import * as cheerio from 'cheerio';
+import { recordAiUsage } from './ai-usage.js';
 import { generateGeminiText } from './gemini.js';
 import type { PressArticle, PressSentiment } from './types.js';
 
@@ -127,7 +128,12 @@ async function enrichWithAi(articles: PressArticle[]): Promise<AiEnrichmentResul
 
   if (geminiKey) {
     try {
-      const content = await generateGeminiText({ prompt, temperature: 0.2, jsonMode: true });
+      const content = await generateGeminiText({
+        prompt,
+        temperature: 0.2,
+        jsonMode: true,
+        feature: 'press-watch',
+      });
       return parseEnrichmentJson(content, sampleArticles);
     } catch {
       // Fall through to Perplexity if configured
@@ -135,6 +141,7 @@ async function enrichWithAi(articles: PressArticle[]): Promise<AiEnrichmentResul
   }
 
   if (perplexityKey) {
+    const startedAt = Date.now();
     try {
       const res = await fetch('https://api.perplexity.ai/chat/completions', {
         method: 'POST',
@@ -148,14 +155,41 @@ async function enrichWithAi(articles: PressArticle[]): Promise<AiEnrichmentResul
           temperature: 0.2,
         }),
       });
+      const latencyMs = Date.now() - startedAt;
 
-      if (!res.ok) return { sentiments: {} };
+      if (!res.ok) {
+        await recordAiUsage({
+          model: 'perplexity/sonar',
+          feature: 'press-watch',
+          status: res.status === 429 ? 'rate_limited' : 'error',
+          latencyMs,
+          error: `Perplexity API HTTP ${res.status}`,
+        });
+        return { sentiments: {} };
+      }
       const data = (await res.json()) as {
         choices?: Array<{ message?: { content?: string } }>;
+        usage?: { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number };
       };
+      await recordAiUsage({
+        model: 'perplexity/sonar',
+        feature: 'press-watch',
+        status: 'ok',
+        promptTokens: data.usage?.prompt_tokens,
+        candidatesTokens: data.usage?.completion_tokens,
+        totalTokens: data.usage?.total_tokens,
+        latencyMs,
+      });
       const content = data.choices?.[0]?.message?.content ?? '';
       return parseEnrichmentJson(content, sampleArticles);
-    } catch {
+    } catch (err) {
+      await recordAiUsage({
+        model: 'perplexity/sonar',
+        feature: 'press-watch',
+        status: 'error',
+        latencyMs: Date.now() - startedAt,
+        error: err instanceof Error ? err.message : 'Erreur réseau Perplexity',
+      });
       return { sentiments: {} };
     }
   }

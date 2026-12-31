@@ -1,4 +1,13 @@
 import type {
+  AiCallStatus,
+  AiDailyHistoryPoint,
+  AiFeatureSource,
+  AiModelDailyUsage,
+  AiModelQuotaCardData,
+  AiModelQuotaLimits,
+  AiQuotasResponse,
+  AiTierId,
+  AiUsageEvent,
   AuthMeResponse,
   GbpReview,
   GbpReviewFilter,
@@ -31,6 +40,15 @@ import type {
 } from '../../api/_lib/types';
 
 export type {
+  AiCallStatus,
+  AiDailyHistoryPoint,
+  AiFeatureSource,
+  AiModelDailyUsage,
+  AiModelQuotaCardData,
+  AiModelQuotaLimits,
+  AiQuotasResponse,
+  AiTierId,
+  AiUsageEvent,
   AuthMeResponse,
   GbpReview,
   GbpReviewFilter,
@@ -62,7 +80,7 @@ export type {
   WebVitalRouteResult,
 };
 
-export type DashboardTab = 'morning' | 'marketing' | 'dev';
+export type DashboardTab = 'morning' | 'marketing' | 'dev' | 'ai';
 
 export interface PriorityAlert {
   id: string;
