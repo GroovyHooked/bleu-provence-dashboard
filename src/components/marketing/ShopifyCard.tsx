@@ -34,7 +34,20 @@ export function ShopifyCard({ data, isLoading, compact = false }: ShopifyCardPro
         <div className="space-y-4">
           {!data.configured && (
             <div className="rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900 dark:border-amber-700/70 dark:bg-amber-950/60 dark:text-amber-200">
-              Mode aperçu — Ajouter <code className="font-mono font-semibold">SHOPIFY_ADMIN_TOKEN</code> dans Vercel pour suivre les vraies commandes.
+              {data.error ? (
+                <>
+                  <strong>Erreur API Shopify</strong> (boutique{' '}
+                  <code className="font-mono">{data.storeDomain}</code>) : {data.error}
+                </>
+              ) : (
+                <>
+                  Mode aperçu — Ajouter{' '}
+                  <code className="font-mono font-semibold">SHOPIFY_CLIENT_ID</code> /{' '}
+                  <code className="font-mono font-semibold">SHOPIFY_CLIENT_SECRET</code> (ou{' '}
+                  <code className="font-mono font-semibold">SHOPIFY_ADMIN_TOKEN</code>) dans Vercel
+                  pour suivre les vraies commandes.
+                </>
+              )}
             </div>
           )}
 
@@ -71,26 +84,32 @@ export function ShopifyCard({ data, isLoading, compact = false }: ShopifyCardPro
                 <h3 className="mb-2 text-[11px] font-bold uppercase tracking-wider text-navy/75 dark:text-slate-300">
                   Dernières commandes
                 </h3>
-                <ul className="divide-y divide-sand-subtle dark:divide-midnight-border">
-                  {data.recentOrders.map((order) => (
-                    <li key={order.id} className="flex items-center justify-between py-2.5 text-xs">
-                      <div className="min-w-0">
-                        <span className="font-semibold text-navy dark:text-sky-200">
-                          {order.name}
-                        </span>{' '}
-                        <span className="font-medium text-slate-800 dark:text-slate-200">
-                          {order.customer}
+                {data.recentOrders.length === 0 ? (
+                  <p className="py-2 text-xs text-slate-600 dark:text-slate-400">
+                    Aucune commande sur les 30 derniers jours.
+                  </p>
+                ) : (
+                  <ul className="divide-y divide-sand-subtle dark:divide-midnight-border">
+                    {data.recentOrders.map((order) => (
+                      <li key={order.id} className="flex items-center justify-between py-2.5 text-xs">
+                        <div className="min-w-0">
+                          <span className="font-semibold text-navy dark:text-sky-200">
+                            {order.name}
+                          </span>{' '}
+                          <span className="font-medium text-slate-800 dark:text-slate-200">
+                            {order.customer}
+                          </span>
+                          <span className="ml-2 text-[11px] text-slate-600 dark:text-slate-400">
+                            {formatRelativeDate(order.createdAt)}
+                          </span>
+                        </div>
+                        <span className="tabular-nums font-semibold text-navy dark:text-white">
+                          {formatCurrency(order.total, order.currency)}
                         </span>
-                        <span className="ml-2 text-[11px] text-slate-600 dark:text-slate-400">
-                          {formatRelativeDate(order.createdAt)}
-                        </span>
-                      </div>
-                      <span className="tabular-nums font-semibold text-navy dark:text-white">
-                        {formatCurrency(order.total, order.currency)}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </div>
 
               {data.lowStockProducts.length > 0 && (

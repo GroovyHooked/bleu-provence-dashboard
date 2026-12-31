@@ -3,30 +3,63 @@ import { requireAuth } from './_lib/auth.js';
 import { cacheGet, cacheSet } from './_lib/redis.js';
 import type { ShopifyLowStockProduct, ShopifyOrder, ShopifyResponse } from './_lib/types.js';
 
-const SHOPIFY_TOKEN_CACHE_KEY = 'bp:shopify:access-token';
+const SHOPIFY_API_VERSION = '2026-10';
 
-async function resolveShopifyAccessToken(storeDomain: string): Promise<string | null> {
+async function extractShopifyError(res: Response): Promise<string> {
+  const raw = (await res.text().catch(() => '')).trim();
+  if (!raw) return '';
+  try {
+    const parsed = JSON.parse(raw) as {
+      error?: string;
+      error_description?: string;
+      errors?: string | Record<string, unknown>;
+    };
+    if (parsed.error_description) {
+      return parsed.error
+        ? `${parsed.error}: ${parsed.error_description}`
+        : parsed.error_description;
+    }
+    if (typeof parsed.errors === 'string') return parsed.errors;
+    if (parsed.errors && typeof parsed.errors === 'object') return JSON.stringify(parsed.errors);
+    if (parsed.error) return parsed.error;
+  } catch {
+    // Non-JSON error body (e.g. HTML response)
+  }
+  return raw.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 180);
+}
+
+async function resolveShopifyAccessToken(
+  storeDomain: string,
+  options: { bypassCache?: boolean } = {}
+): Promise<{ token: string; isOAuth: boolean } | null> {
   // 1. Legacy static token (si une app legacy existe déjà)
-  if (process.env.SHOPIFY_ADMIN_TOKEN) {
-    return process.env.SHOPIFY_ADMIN_TOKEN;
+  const staticToken = process.env.SHOPIFY_ADMIN_TOKEN?.trim();
+  if (staticToken) {
+    return { token: staticToken, isOAuth: false };
   }
 
   // 2. Nouveau flux Shopify Dev Dashboard (Client Credentials Grant)
-  const clientId = process.env.SHOPIFY_CLIENT_ID;
-  const clientSecret = process.env.SHOPIFY_CLIENT_SECRET;
+  const clientId = process.env.SHOPIFY_CLIENT_ID?.trim();
+  const clientSecret = process.env.SHOPIFY_CLIENT_SECRET?.trim();
   if (!clientId || !clientSecret) {
     return null;
   }
 
-  const cached = await cacheGet<string>(SHOPIFY_TOKEN_CACHE_KEY);
-  if (cached.data) {
-    return cached.data;
+  const cacheKey = `bp:shopify:access-token:${storeDomain}:${clientId.slice(0, 8)}`;
+  if (!options.bypassCache) {
+    const cached = await cacheGet<string>(cacheKey);
+    if (cached.data) {
+      return { token: cached.data, isOAuth: true };
+    }
   }
 
   const tokenRes = await fetch(`https://${storeDomain}/admin/oauth/access_token`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
+    headers: {
+      'Content-Type': 'application/x-www-form-urlencoded',
+      Accept: 'application/json',
+    },
+    body: new URLSearchParams({
       client_id: clientId,
       client_secret: clientSecret,
       grant_type: 'client_credentials',
@@ -34,7 +67,8 @@ async function resolveShopifyAccessToken(storeDomain: string): Promise<string | 
   });
 
   if (!tokenRes.ok) {
-    throw new Error(`Shopify OAuth HTTP ${tokenRes.status}`);
+    const detail = await extractShopifyError(tokenRes);
+    throw new Error(`Shopify OAuth HTTP ${tokenRes.status}${detail ? ` — ${detail}` : ''}`);
   }
 
   const tokenData = (await tokenRes.json()) as { access_token?: string; expires_in?: number };
@@ -44,8 +78,8 @@ async function resolveShopifyAccessToken(storeDomain: string): Promise<string | 
 
   // Cache slightly shorter than expires_in (24h -> 23h)
   const ttlSec = Math.max(300, (tokenData.expires_in ?? 86400) - 3600);
-  await cacheSet(SHOPIFY_TOKEN_CACHE_KEY, tokenData.access_token, ttlSec);
-  return tokenData.access_token;
+  await cacheSet(cacheKey, tokenData.access_token, ttlSec);
+  return { token: tokenData.access_token, isOAuth: true };
 }
 
 function buildDemoData(storeDomain: string, error?: string): ShopifyResponse {
@@ -163,13 +197,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(405).json({ error: 'Méthode non autorisée' });
   }
 
-  const storeDomain = (process.env.SHOPIFY_STORE_DOMAIN ?? 'bleuprovencefinewines.com')
+  const storeDomain = (process.env.SHOPIFY_STORE_DOMAIN?.trim() || 'bleuprovencefinewines.com')
     .replace(/^https?:\/\//, '')
-    .replace(/\/$/, '');
+    .replace(/\/.*$/, '');
 
   const hasCredentials = Boolean(
-    process.env.SHOPIFY_ADMIN_TOKEN ||
-      (process.env.SHOPIFY_CLIENT_ID && process.env.SHOPIFY_CLIENT_SECRET)
+    process.env.SHOPIFY_ADMIN_TOKEN?.trim() ||
+      (process.env.SHOPIFY_CLIENT_ID?.trim() && process.env.SHOPIFY_CLIENT_SECRET?.trim())
   );
 
   if (!hasCredentials) {
@@ -178,30 +212,39 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   try {
-    const adminToken = await resolveShopifyAccessToken(storeDomain);
-    if (!adminToken) {
+    let auth = await resolveShopifyAccessToken(storeDomain);
+    if (!auth) {
       res.setHeader('Cache-Control', 'no-store');
       return res.status(200).json(buildDemoData(storeDomain));
     }
+
     const since = new Date();
     since.setDate(since.getDate() - 30);
-    const headers = {
-      'X-Shopify-Access-Token': adminToken,
-      Accept: 'application/json',
+    const ordersUrl = `https://${storeDomain}/admin/api/${SHOPIFY_API_VERSION}/orders.json?status=any&limit=250&created_at_min=${encodeURIComponent(
+      since.toISOString()
+    )}`;
+    const productsUrl = `https://${storeDomain}/admin/api/${SHOPIFY_API_VERSION}/products.json?limit=100`;
+
+    const fetchShopifyData = (token: string) => {
+      const headers = {
+        'X-Shopify-Access-Token': token,
+        Accept: 'application/json',
+      };
+      return Promise.all([fetch(ordersUrl, { headers }), fetch(productsUrl, { headers })]);
     };
 
-    const [ordersRes, productsRes] = await Promise.all([
-      fetch(
-        `https://${storeDomain}/admin/api/2024-10/orders.json?status=any&limit=250&created_at_min=${encodeURIComponent(
-          since.toISOString()
-        )}`,
-        { headers }
-      ),
-      fetch(`https://${storeDomain}/admin/api/2024-10/products.json?limit=100`, { headers }),
-    ]);
+    let [ordersRes, productsRes] = await fetchShopifyData(auth.token);
+
+    if (ordersRes.status === 401 && auth.isOAuth) {
+      auth = await resolveShopifyAccessToken(storeDomain, { bypassCache: true });
+      if (auth) {
+        [ordersRes, productsRes] = await fetchShopifyData(auth.token);
+      }
+    }
 
     if (!ordersRes.ok) {
-      throw new Error(`Shopify Orders HTTP ${ordersRes.status}`);
+      const detail = await extractShopifyError(ordersRes);
+      throw new Error(`Shopify Orders HTTP ${ordersRes.status}${detail ? ` — ${detail}` : ''}`);
     }
 
     const ordersJson = (await ordersRes.json()) as { orders?: RawOrder[] };
