@@ -147,34 +147,51 @@ export interface GscDailyPoint {
   date: string;
   clicks: number;
   impressions: number;
+  ctr: number;
+  position: number;
   compareDate?: string;
   compareClicks?: number;
   compareImpressions?: number;
+  compareCtr?: number;
+  comparePosition?: number;
 }
 
 export interface GscQueryRow {
   query: string;
   clicks: number;
+  previousClicks?: number;
+  clicksDelta?: number;
+  clicksDeltaPct?: number;
   impressions: number;
+  previousImpressions?: number;
   ctr: number;
   position: number;
+  previousPosition?: number;
+  positionDelta?: number;
   isPriority: boolean;
+  isBrand?: boolean;
+  isNew?: boolean;
 }
 
 export interface GscKpis {
   clicks: number;
+  previousClicks?: number;
   clicksDeltaPct: number;
   impressions: number;
+  previousImpressions?: number;
   impressionsDeltaPct: number;
   ctr: number;
+  previousCtr?: number;
   ctrDeltaPct: number;
   position: number;
+  previousPosition?: number;
   positionDelta: number;
 }
 
 export type GscCompareMode = 'prev' | 'yoy';
+export type GscPeriodDays = 7 | 28 | 90;
 
-export interface GscDecliningPage {
+export interface GscPageRow {
   page: string;
   path: string;
   clicks: number;
@@ -182,19 +199,82 @@ export interface GscDecliningPage {
   clicksDelta: number;
   clicksDeltaPct: number;
   impressions: number;
+  previousImpressions?: number;
+  impressionsDeltaPct?: number;
+  ctr?: number;
+  position?: number;
+  previousPosition?: number;
+  positionDelta?: number;
+  sharePct?: number;
+  isNew?: boolean;
+}
+
+export type GscDecliningPage = GscPageRow;
+
+export interface GscDeviceRow {
+  device: string;
+  label: string;
+  clicks: number;
+  previousClicks?: number;
+  clicksDeltaPct?: number;
+  sharePct: number;
+  impressions: number;
+  ctr: number;
+  position: number;
+}
+
+export interface GscCountryRow {
+  code: string;
+  label: string;
+  clicks: number;
+  sharePct: number;
+  impressions: number;
+  ctr: number;
+  position: number;
+}
+
+export interface GscBrandSplit {
+  brandClicks: number;
+  brandImpressions: number;
+  brandSharePct: number;
+  brandClicksDeltaPct?: number;
+  nonBrandClicks: number;
+  nonBrandImpressions: number;
+  nonBrandSharePct: number;
+  nonBrandClicksDeltaPct?: number;
+}
+
+export interface GscSitemapInfo {
+  path: string;
+  lastSubmitted: string | null;
+  lastDownloaded: string | null;
+  isPending: boolean;
+  warnings: number;
+  errors: number;
+  submitted: number;
+  indexed: number;
 }
 
 export interface GscResponse {
   configured: boolean;
   siteUrl: string;
   compareMode: GscCompareMode;
+  periodDays: GscPeriodDays;
   periodLabel: string;
   comparePeriodLabel: string;
   kpis: GscKpis;
   timeSeries: GscDailyPoint[];
   queries: GscQueryRow[];
+  topQueries: GscQueryRow[];
+  risingQueries: GscQueryRow[];
   quickWins: GscQueryRow[];
-  decliningPages: GscDecliningPage[];
+  risingPages: GscPageRow[];
+  decliningPages: GscPageRow[];
+  topPages: GscPageRow[];
+  devices: GscDeviceRow[];
+  countries: GscCountryRow[];
+  brandSplit: GscBrandSplit;
+  sitemaps: GscSitemapInfo[];
   error?: string;
 }
 
