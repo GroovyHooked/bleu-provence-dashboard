@@ -278,10 +278,36 @@ export interface ShopifyOrder {
 
 export interface ShopifyLowStockProduct {
   id: string;
+  productId: string;
+  variantId: string;
   title: string;
   variantTitle: string | null;
   sku: string | null;
+  vendor: string | null;
+  productType: string | null;
+  price: number | null;
   inventoryQuantity: number;
+  inventoryPolicy: 'deny' | 'continue';
+  sold30d: number;
+  revenue30d: number;
+  lastSoldAt: string | null;
+  estimatedDaysLeft: number | null;
+  updatedAt: string | null;
+  adminUrl: string;
+}
+
+export interface ShopifyInventorySummary {
+  threshold: number;
+  totalActiveProducts: number;
+  totalTrackedVariants: number;
+  criticalCount: number;
+  warningCount: number;
+  lowStockCount: number;
+  outOfStockCount: number;
+  sellingAtRiskCount: number;
+  lowStockRetailValue: number;
+  catalogTruncated: boolean;
+  adminInventoryUrl: string;
 }
 
 export interface ShopifyResponse {
@@ -293,5 +319,6 @@ export interface ShopifyResponse {
   averageOrderValue: number;
   recentOrders: ShopifyOrder[];
   lowStockProducts: ShopifyLowStockProduct[];
+  inventorySummary: ShopifyInventorySummary;
   error?: string;
 }
