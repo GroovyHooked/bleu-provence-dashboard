@@ -198,6 +198,15 @@ export interface GscResponse {
   error?: string;
 }
 
+export type GeminiModelId =
+  | 'auto'
+  | 'gemini-helium'
+  | 'gemini-4-hydrogen'
+  | 'gemini-3.8-flash'
+  | 'gemini-3.5-flash-lite'
+  | 'gemini-flash-latest'
+  | 'gemini-flash-lite-latest';
+
 export interface PressDraftResponse {
   instagram: string;
   facebook: string;
@@ -205,6 +214,7 @@ export interface PressDraftResponse {
   newsletterBody: string;
   newsletterCta: string;
   generatedAt: string;
+  model?: string;
   cached?: boolean;
 }
 
@@ -248,6 +258,7 @@ export interface GbpReviewsResponse {
 export interface ReviewReplyResponse {
   reply: string;
   generatedAt: string;
+  model?: string;
 }
 
 export interface PublishReviewReplyResponse {

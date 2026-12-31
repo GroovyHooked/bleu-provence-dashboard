@@ -1,8 +1,8 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { requireAuth } from './_lib/auth.js';
-import { generateGeminiText } from './_lib/gemini.js';
+import { generateGeminiResult, parseGeminiModel } from './_lib/gemini.js';
 import { cacheGet, cacheSet } from './_lib/redis.js';
-import type { PressDraftResponse } from './_lib/types.js';
+import type { GeminiModelId, PressDraftResponse } from './_lib/types.js';
 
 const DRAFT_TTL_SECONDS = 60 * 60 * 24 * 7; // 7 jours
 
@@ -13,6 +13,7 @@ interface DraftRequestBody {
   url?: string;
   summary?: string;
   force?: boolean;
+  model?: GeminiModelId;
 }
 
 async function generateWithPerplexity(prompt: string, apiKey: string): Promise<string> {
@@ -55,7 +56,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return res.status(400).json({ error: 'Titre et source de l’article requis.' });
     }
 
-    const cacheKey = body.id ? `bp:press:draft:${body.id}` : null;
+    const selectedModel = parseGeminiModel(body.model);
+    const cacheKey = body.id
+      ? selectedModel === 'auto'
+        ? `bp:press:draft:${body.id}`
+        : `bp:press:draft:${body.id}:${selectedModel}`
+      : null;
+
     if (cacheKey && !body.force) {
       const cached = await cacheGet<PressDraftResponse>(cacheKey);
       if (cached.data) {
@@ -90,9 +97,22 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       .filter(Boolean)
       .join('\n');
 
-    const rawText = geminiKey
-      ? await generateGeminiText({ prompt, temperature: 0.65, jsonMode: true })
-      : await generateWithPerplexity(prompt, perplexityKey!);
+    let rawText: string;
+    let usedModel: string;
+
+    if (geminiKey) {
+      const result = await generateGeminiResult({
+        prompt,
+        model: selectedModel,
+        jsonMode: true,
+        maxOutputTokens: 2048,
+      });
+      rawText = result.text;
+      usedModel = result.model;
+    } else {
+      rawText = await generateWithPerplexity(prompt, perplexityKey!);
+      usedModel = 'perplexity/sonar';
+    }
 
     const jsonMatch = rawText.match(/\{[\s\S]*\}/);
     if (!jsonMatch) {
@@ -107,6 +127,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       newsletterBody: parsed.newsletterBody ?? '',
       newsletterCta: parsed.newsletterCta ?? 'Read the Feature',
       generatedAt: new Date().toISOString(),
+      model: usedModel,
       cached: false,
     };
 

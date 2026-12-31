@@ -14,9 +14,17 @@ import {
 import { Card } from '../ui/Card';
 import { Badge } from '../ui/Badge';
 import { Skeleton } from '../ui/Skeleton';
+import { AiModelSelect } from '../ui/AiModelSelect';
 import { formatRelativeDate } from '../../lib/format';
+import { getGeminiModelLabel, useCardAiModel } from '../../lib/aiModels';
 import { useGeneratePressDraft } from '../../hooks/useDashboardData';
-import type { PressArticle, PressDraftResponse, PressResponse, PressSentiment } from '../../lib/types';
+import type {
+  GeminiModelId,
+  PressArticle,
+  PressDraftResponse,
+  PressResponse,
+  PressSentiment,
+} from '../../lib/types';
 
 interface PressWatchCardProps {
   data?: PressResponse;
@@ -78,15 +86,22 @@ export function PressWatchCard({
 }: PressWatchCardProps) {
   const articles = data?.articles ? (limit ? data.articles.slice(0, limit) : data.articles) : [];
   const draftMutation = useGeneratePressDraft();
+  const { model: pressModel, setModel: setPressModel, activeOption } =
+    useCardAiModel('bp_ai_model_press');
 
   const [activeArticle, setActiveArticle] = useState<PressArticle | null>(null);
   const [draft, setDraft] = useState<PressDraftResponse | null>(null);
   const [draftError, setDraftError] = useState<string | null>(null);
 
-  const handleOpenDraft = async (article: PressArticle, force = false) => {
+  const handleOpenDraft = async (
+    article: PressArticle,
+    force = false,
+    modelOverride?: GeminiModelId
+  ) => {
+    const targetModel = modelOverride ?? pressModel;
     setActiveArticle(article);
     setDraftError(null);
-    if (force) setDraft(null);
+    if (force || modelOverride) setDraft(null);
     try {
       const result = await draftMutation.mutateAsync({
         id: article.id,
@@ -95,10 +110,18 @@ export function PressWatchCard({
         url: article.url,
         summary: article.summary,
         force,
+        model: targetModel,
       });
       setDraft(result);
     } catch (err) {
       setDraftError(err instanceof Error ? err.message : 'Erreur lors de la génération.');
+    }
+  };
+
+  const handleModelChange = (nextModel: GeminiModelId) => {
+    setPressModel(nextModel);
+    if (activeArticle && !draftMutation.isPending) {
+      void handleOpenDraft(activeArticle, false, nextModel);
     }
   };
 
@@ -118,15 +141,25 @@ export function PressWatchCard({
       }
       icon={<Newspaper className="h-4 w-4" />}
       action={
-        <button
-          type="button"
-          onClick={onRefresh}
-          disabled={isRefreshing}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-sand bg-white px-2.5 py-1.5 text-[11px] font-semibold text-navy transition hover:border-champagne hover:bg-ivory-surface disabled:opacity-60 dark:border-midnight-border-strong dark:bg-midnight-elevated dark:text-slate-100 dark:hover:border-champagne/60"
-        >
-          <RefreshCw className={`h-3 w-3 ${isRefreshing ? 'animate-spin' : ''}`} />
-          Scanner
-        </button>
+        <div className="flex flex-wrap items-center justify-end gap-1.5">
+          <AiModelSelect
+            name="press-ai-model"
+            label="Modèle IA posts"
+            value={pressModel}
+            onChange={handleModelChange}
+            disabled={draftMutation.isPending}
+            compact
+          />
+          <button
+            type="button"
+            onClick={onRefresh}
+            disabled={isRefreshing}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-sand bg-white px-2.5 py-1.5 text-[11px] font-semibold text-navy transition hover:border-champagne hover:bg-ivory-surface disabled:opacity-60 dark:border-midnight-border-strong dark:bg-midnight-elevated dark:text-slate-100 dark:hover:border-champagne/60"
+          >
+            <RefreshCw className={`h-3 w-3 ${isRefreshing ? 'animate-spin' : ''}`} />
+            Scanner
+          </button>
+        </div>
       }
     >
       {isLoading || !data ? (
@@ -210,17 +243,30 @@ export function PressWatchCard({
           {/* AI Post Draft Drawer */}
           {activeArticle && (
             <div className="mt-4 rounded-2xl border border-champagne/55 bg-ivory-surface p-4 shadow-sm dark:border-champagne/35 dark:bg-midnight-elevated">
-              <div className="mb-3 flex items-start justify-between gap-2">
+              <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <p className="flex items-center gap-1.5 text-xs font-bold text-navy dark:text-champagne-light">
-                    <Sparkles className="h-3.5 w-3.5 text-champagne-dark dark:text-champagne-light" />
-                    Brouillons prêts à publier (EN · ton Bleu Provence)
-                  </p>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <p className="flex items-center gap-1.5 text-xs font-bold text-navy dark:text-champagne-light">
+                      <Sparkles className="h-3.5 w-3.5 text-champagne-dark dark:text-champagne-light" />
+                      Brouillons prêts à publier (EN · ton Bleu Provence)
+                    </p>
+                    {draft?.model && (
+                      <Badge variant="neutral">{getGeminiModelLabel(draft.model)}</Badge>
+                    )}
+                  </div>
                   <p className="mt-0.5 truncate text-[11px] font-medium text-slate-600 dark:text-slate-300">
                     {activeArticle.source} — {activeArticle.title}
                   </p>
                 </div>
-                <div className="flex items-center gap-1.5">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <AiModelSelect
+                    name="press-draft-ai-model"
+                    label="Modèle IA brouillon"
+                    value={pressModel}
+                    onChange={handleModelChange}
+                    disabled={draftMutation.isPending}
+                    compact
+                  />
                   <button
                     type="button"
                     onClick={() => void handleOpenDraft(activeArticle, true)}
@@ -246,7 +292,7 @@ export function PressWatchCard({
               {draftMutation.isPending && !draft ? (
                 <div className="flex items-center gap-2 py-6 text-xs font-medium text-slate-600 dark:text-slate-300">
                   <Loader2 className="h-4 w-4 animate-spin text-champagne-dark dark:text-champagne-light" />
-                  Rédaction en cours avec Gemini...
+                  Rédaction en cours avec {activeOption.shortLabel}...
                 </div>
               ) : draftError ? (
                 <div className="rounded-xl border border-rose-300 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-800 dark:border-rose-700/70 dark:bg-rose-950/60 dark:text-rose-200">

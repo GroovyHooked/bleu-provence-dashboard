@@ -1,12 +1,13 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { requireAuth } from './_lib/auth.js';
-import { generateGeminiText } from './_lib/gemini.js';
+import { generateGeminiResult, parseGeminiModel } from './_lib/gemini.js';
 import { cacheGet, cacheSet } from './_lib/redis.js';
 import type {
   GbpReview,
   GbpReviewFilter,
   GbpReviewSort,
   GbpReviewsResponse,
+  GeminiModelId,
   PublishReviewReplyResponse,
   ReviewReplyResponse,
 } from './_lib/types.js';
@@ -524,8 +525,9 @@ async function fetchFromPlacesApi(
 async function generateReviewReply(
   author: string,
   rating: number,
-  text: string
-): Promise<string> {
+  text: string,
+  model?: GeminiModelId
+): Promise<{ text: string; model: string }> {
   const toneNote =
     rating <= 3
       ? 'This is a 1–3 star review. Be gracious, empathetic, never defensive, acknowledge the specific concern sincerely, and warmly invite the guest to reach out directly to our management team so we may make their next visit truly memorable.'
@@ -542,7 +544,7 @@ async function generateReviewReply(
     `Review: ${text || '(No written comment, star rating only)'}`,
   ].join('\n');
 
-  return generateGeminiText({ prompt, temperature: 0.5, maxOutputTokens: 400 });
+  return generateGeminiResult({ prompt, model, maxOutputTokens: 1536 });
 }
 
 // =============================================================================
@@ -561,17 +563,25 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
               author?: string;
               rating?: number;
               text?: string;
+              model?: GeminiModelId;
             })
-          : ((req.body ?? {}) as { author?: string; rating?: number; text?: string });
+          : ((req.body ?? {}) as {
+              author?: string;
+              rating?: number;
+              text?: string;
+              model?: GeminiModelId;
+            });
 
       const author = body.author ?? 'Guest';
       const rating = typeof body.rating === 'number' ? body.rating : 5;
       const text = body.text ?? '';
+      const selectedModel = parseGeminiModel(body.model);
 
-      const reply = await generateReviewReply(author, rating, text);
+      const generated = await generateReviewReply(author, rating, text, selectedModel);
       const payload: ReviewReplyResponse = {
-        reply,
+        reply: generated.text,
         generatedAt: new Date().toISOString(),
+        model: generated.model,
       };
       return res.status(200).json(payload);
     } catch (err) {

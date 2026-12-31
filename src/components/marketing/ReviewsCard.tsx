@@ -17,7 +17,9 @@ import {
 import { Card } from '../ui/Card';
 import { Badge } from '../ui/Badge';
 import { Skeleton } from '../ui/Skeleton';
+import { AiModelSelect } from '../ui/AiModelSelect';
 import { formatNumber } from '../../lib/format';
+import { getGeminiModelLabel, useCardAiModel } from '../../lib/aiModels';
 import {
   fetchReviewsPage,
   useGenerateReviewReply,
@@ -84,8 +86,11 @@ export function ReviewsCard({
 }: ReviewsCardProps) {
   const replyMutation = useGenerateReviewReply();
   const publishMutation = usePublishReviewReply();
+  const { model: reviewModel, setModel: setReviewModel, activeOption } =
+    useCardAiModel('bp_ai_model_reviews');
 
   const [replies, setReplies] = useState<Record<string, string>>({});
+  const [replyModels, setReplyModels] = useState<Record<string, string>>({});
   const [loadingId, setLoadingId] = useState<string | null>(null);
   const [publishingId, setPublishingId] = useState<string | null>(null);
   const [publishedIds, setPublishedIds] = useState<Record<string, boolean>>({});
@@ -111,8 +116,12 @@ export function ReviewsCard({
         author: review.author,
         rating: review.rating,
         text: review.text,
+        model: reviewModel,
       });
       setReplies((prev) => ({ ...prev, [review.id]: result.reply }));
+      if (result.model) {
+        setReplyModels((prev) => ({ ...prev, [review.id]: result.model! }));
+      }
     } catch (err) {
       setErrorById((prev) => ({
         ...prev,
@@ -352,6 +361,18 @@ export function ReviewsCard({
                   );
                 })}
               </div>
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-sand-subtle pt-2 dark:border-midnight-border">
+                <AiModelSelect
+                  name="reviews-ai-model"
+                  label="Modèle IA"
+                  value={reviewModel}
+                  onChange={setReviewModel}
+                  disabled={loadingId !== null}
+                />
+                <span className="text-[10px] font-medium text-slate-500 dark:text-slate-400">
+                  Free Tier · {activeOption.hint}
+                </span>
+              </div>
             </div>
           )}
 
@@ -381,6 +402,7 @@ export function ReviewsCard({
             <ul className="space-y-2.5">
               {visibleReviews.map((review) => {
                 const draft = replies[review.id];
+                const draftModel = replyModels[review.id];
                 const isDrafting = loadingId === review.id;
                 const isPublishing = publishingId === review.id;
                 const wasPublished = publishedIds[review.id];
@@ -440,7 +462,7 @@ export function ReviewsCard({
                           {isDrafting ? (
                             <>
                               <Loader2 className="h-3 w-3 animate-spin" />
-                              Rédaction IA...
+                              Rédaction ({activeOption.shortLabel})...
                             </>
                           ) : (
                             <>
@@ -463,9 +485,16 @@ export function ReviewsCard({
                         {draft && (
                           <div className="mt-2.5 rounded-xl border border-champagne/55 bg-champagne-soft/60 p-3 dark:border-champagne/35 dark:bg-midnight-card">
                             <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
-                              <span className="text-[10px] font-bold uppercase tracking-wider text-champagne-dark dark:text-champagne-light">
-                                Brouillon de réponse IA
-                              </span>
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <span className="text-[10px] font-bold uppercase tracking-wider text-champagne-dark dark:text-champagne-light">
+                                  Brouillon de réponse IA
+                                </span>
+                                {draftModel && (
+                                  <Badge variant="neutral">
+                                    {getGeminiModelLabel(draftModel)}
+                                  </Badge>
+                                )}
+                              </div>
                               <div className="flex items-center gap-1.5">
                                 <button
                                   type="button"

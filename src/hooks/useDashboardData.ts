@@ -4,6 +4,7 @@ import type {
   GbpReviewFilter,
   GbpReviewSort,
   GbpReviewsResponse,
+  GeminiModelId,
   GithubVercelResponse,
   GscCompareMode,
   GscResponse,
@@ -98,6 +99,7 @@ export function useGeneratePressDraft() {
       url: string;
       summary?: string;
       force?: boolean;
+      model?: GeminiModelId;
     }) =>
       apiFetch<PressDraftResponse>('/api/press-draft', {
         method: 'POST',
@@ -138,7 +140,12 @@ export function useReviews(
 
 export function useGenerateReviewReply() {
   return useMutation({
-    mutationFn: (payload: { author: string; rating: number; text: string }) =>
+    mutationFn: (payload: {
+      author: string;
+      rating: number;
+      text: string;
+      model?: GeminiModelId;
+    }) =>
       apiFetch<ReviewReplyResponse>('/api/reviews', {
         method: 'POST',
         body: JSON.stringify(payload),

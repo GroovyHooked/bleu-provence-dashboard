@@ -1,28 +1,73 @@
+import type { GeminiModelId } from './types.js';
+
 const DEFAULT_GEMINI_MODELS = ['gemini-flash-lite-latest', 'gemini-flash-latest'];
-const REQUEST_TIMEOUT_MS = 15_000;
+const REQUEST_TIMEOUT_MS = 25_000;
+
+export const ALLOWED_GEMINI_MODELS: ReadonlySet<Exclude<GeminiModelId, 'auto'>> = new Set([
+  'gemini-helium',
+  'gemini-4-hydrogen',
+  'gemini-3.8-flash',
+  'gemini-3.5-flash-lite',
+  'gemini-flash-latest',
+  'gemini-flash-lite-latest',
+]);
+
+const THINKING_LEVEL_MODELS: ReadonlySet<string> = new Set([
+  'gemini-helium',
+  'gemini-4-hydrogen',
+  'gemini-3.8-flash',
+]);
+
+export function parseGeminiModel(raw: unknown): GeminiModelId {
+  if (typeof raw !== 'string') return 'auto';
+  const trimmed = raw.trim();
+  if (trimmed === 'auto') return 'auto';
+  if (ALLOWED_GEMINI_MODELS.has(trimmed as Exclude<GeminiModelId, 'auto'>)) {
+    return trimmed as GeminiModelId;
+  }
+  return 'auto';
+}
 
 interface GeminiGenerateOptions {
   prompt: string;
+  model?: GeminiModelId;
   temperature?: number;
   jsonMode?: boolean;
   maxOutputTokens?: number;
 }
 
+export interface GeminiGenerateResult {
+  text: string;
+  model: string;
+}
+
+interface GeminiPart {
+  text?: string;
+  thought?: boolean;
+}
+
 interface GeminiResponse {
-  candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+  candidates?: Array<{ content?: { parts?: GeminiPart[] } }>;
   error?: { message?: string; status?: string };
 }
 
-export async function generateGeminiText(options: GeminiGenerateOptions): Promise<string> {
+export async function generateGeminiResult(
+  options: GeminiGenerateOptions
+): Promise<GeminiGenerateResult> {
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!apiKey) {
     throw new Error('GEMINI_API_KEY manquant dans les variables d’environnement Vercel.');
   }
 
+  const requestedModel = parseGeminiModel(options.model);
   const configuredModel = process.env.GEMINI_MODEL?.trim();
-  const modelsToTry = configuredModel
-    ? [configuredModel, ...DEFAULT_GEMINI_MODELS.filter((m) => m !== configuredModel)]
-    : DEFAULT_GEMINI_MODELS;
+
+  const modelsToTry =
+    requestedModel !== 'auto'
+      ? [requestedModel]
+      : configuredModel
+        ? [configuredModel, ...DEFAULT_GEMINI_MODELS.filter((m) => m !== configuredModel)]
+        : DEFAULT_GEMINI_MODELS;
 
   let lastError = 'Gemini API indisponible.';
 
@@ -31,6 +76,14 @@ export async function generateGeminiText(options: GeminiGenerateOptions): Promis
     const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
 
     try {
+      const generationConfig: Record<string, unknown> = {
+        maxOutputTokens: options.maxOutputTokens ?? 2048,
+        ...(options.jsonMode ? { responseMimeType: 'application/json' } : {}),
+        ...(THINKING_LEVEL_MODELS.has(model)
+          ? { thinkingConfig: { thinkingLevel: 'LOW' } }
+          : {}),
+      };
+
       const res = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
           model
@@ -44,11 +97,7 @@ export async function generateGeminiText(options: GeminiGenerateOptions): Promis
           },
           body: JSON.stringify({
             contents: [{ parts: [{ text: options.prompt }] }],
-            generationConfig: {
-              temperature: options.temperature ?? 0.4,
-              maxOutputTokens: options.maxOutputTokens ?? 600,
-              ...(options.jsonMode ? { responseMimeType: 'application/json' } : {}),
-            },
+            generationConfig,
           }),
         }
       );
@@ -56,11 +105,17 @@ export async function generateGeminiText(options: GeminiGenerateOptions): Promis
       const data = (await res.json().catch(() => ({}))) as GeminiResponse;
 
       if (res.ok) {
-        const text = data.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+        const parts = data.candidates?.[0]?.content?.parts ?? [];
+        const text = parts
+          .filter((part) => !part.thought && typeof part.text === 'string')
+          .map((part) => part.text)
+          .join('')
+          .trim();
+
         if (!text) {
-          throw new Error('Réponse Gemini vide.');
+          throw new Error(`Réponse Gemini vide (${model}).`);
         }
-        return text;
+        return { text, model };
       }
 
       const detail = data.error?.message
@@ -84,3 +139,9 @@ export async function generateGeminiText(options: GeminiGenerateOptions): Promis
 
   throw new Error(lastError);
 }
+
+export async function generateGeminiText(options: GeminiGenerateOptions): Promise<string> {
+  const result = await generateGeminiResult(options);
+  return result.text;
+}
+
