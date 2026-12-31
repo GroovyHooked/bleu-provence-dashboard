@@ -12,6 +12,11 @@ interface AiModelSelectProps {
   disabled?: boolean;
 }
 
+const AUTO_OPTIONS = GEMINI_FREE_TIER_MODELS.filter((m) => m.group === 'auto');
+const FREE_GEMINI_OPTIONS = GEMINI_FREE_TIER_MODELS.filter((m) => m.group === 'free-gemini');
+const FREE_GEMMA_OPTIONS = GEMINI_FREE_TIER_MODELS.filter((m) => m.group === 'free-gemma');
+const PAID_OPTIONS = GEMINI_FREE_TIER_MODELS.filter((m) => m.group === 'paid');
+
 export function AiModelSelect({
   value,
   onChange,
@@ -43,15 +48,36 @@ export function AiModelSelect({
         name={name}
         value={value}
         disabled={disabled}
-        title={`${label} (Free Tier) — ${active.hint}`}
+        title={`${label} — ${active.hint}`}
         onChange={(e) => onChange(e.target.value as GeminiModelId)}
-        className="bp-model-select max-w-[230px] cursor-pointer rounded-lg border border-sand bg-white px-2.5 py-1 text-[11px] font-semibold text-navy transition hover:border-champagne focus:border-navy focus:outline-none disabled:cursor-not-allowed disabled:opacity-50 dark:border-midnight-border-strong dark:bg-midnight-card dark:text-slate-100 dark:hover:border-champagne/60 dark:focus:border-champagne"
+        className="bp-model-select max-w-[250px] cursor-pointer rounded-lg border border-sand bg-white px-2.5 py-1 text-[11px] font-semibold text-navy transition hover:border-champagne focus:border-navy focus:outline-none disabled:cursor-not-allowed disabled:opacity-50 dark:border-midnight-border-strong dark:bg-midnight-card dark:text-slate-100 dark:hover:border-champagne/60 dark:focus:border-champagne"
       >
-        {GEMINI_FREE_TIER_MODELS.map((option) => (
+        {AUTO_OPTIONS.map((option) => (
           <option key={option.id} value={option.id}>
             {option.label}
           </option>
         ))}
+        <optgroup label="Free Tier — Gemini (Gratuit)">
+          {FREE_GEMINI_OPTIONS.map((option) => (
+            <option key={option.id} value={option.id}>
+              {option.label}
+            </option>
+          ))}
+        </optgroup>
+        <optgroup label="Free Tier — Gemma 4 Open (Gratuit)">
+          {FREE_GEMMA_OPTIONS.map((option) => (
+            <option key={option.id} value={option.id}>
+              {option.label}
+            </option>
+          ))}
+        </optgroup>
+        <optgroup label="Paid Tier — Gemini 4 / Pro (Facturation)">
+          {PAID_OPTIONS.map((option) => (
+            <option key={option.id} value={option.id}>
+              {option.label}
+            </option>
+          ))}
+        </optgroup>
       </select>
     </div>
   );

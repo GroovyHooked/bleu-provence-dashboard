@@ -203,9 +203,18 @@ export type GeminiModelId =
   | 'gemini-helium'
   | 'gemini-4-hydrogen'
   | 'gemini-3.8-flash'
+  | 'gemini-3.6-flash'
   | 'gemini-3.5-flash-lite'
+  | 'gemini-3.1-flash-lite'
+  | 'gemini-3-flash-preview'
+  | 'gemma-4-31b-it'
+  | 'gemma-4-26b-a4b-it'
   | 'gemini-flash-latest'
-  | 'gemini-flash-lite-latest';
+  | 'gemini-flash-lite-latest'
+  | 'gemini-4-carbon'
+  | 'gemini-4-neon'
+  | 'gemini-4-argon'
+  | 'gemini-3.1-pro-preview';
 
 export type AiFeatureSource = 'reviews' | 'press-draft' | 'press-watch';
 export type AiCallStatus = 'ok' | 'rate_limited' | 'error';
@@ -255,6 +264,7 @@ export interface AiModelDailyUsage {
 export interface AiModelQuotaCardData {
   id: string;
   provider: 'gemini' | 'perplexity';
+  tierRequirement: 'free' | 'paid';
   label: string;
   shortLabel: string;
   role: string;

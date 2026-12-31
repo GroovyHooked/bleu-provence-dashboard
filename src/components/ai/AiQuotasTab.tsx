@@ -222,6 +222,7 @@ export function AiQuotasTab({
   theme,
 }: AiQuotasTabProps) {
   const [viewMode, setViewMode] = useState<'cards' | 'table'>('cards');
+  const [tierFilter, setTierFilter] = useState<'all' | 'free' | 'paid'>('all');
   const [editing, setEditing] = useState(false);
   const [draftTier, setDraftTier] = useState<AiTierId>('free');
   const [draftLimits, setDraftLimits] = useState<Record<string, AiModelQuotaLimits>>({});
@@ -308,10 +309,30 @@ export function AiQuotasTab({
     [data]
   );
 
+  const freeCount = useMemo(
+    () => data?.models.filter((m) => m.tierRequirement === 'free').length ?? 0,
+    [data]
+  );
+
+  const paidCount = useMemo(
+    () => data?.models.filter((m) => m.tierRequirement === 'paid').length ?? 0,
+    [data]
+  );
+
+  const filteredModels = useMemo(() => {
+    if (!data) return [];
+    if (tierFilter === 'all') return data.models;
+    return data.models.filter((m) => m.tierRequirement === tierFilter);
+  }, [data, tierFilter]);
+
   const recommendedModel = useMemo(() => {
     if (!data) return null;
     const candidates = data.models.filter(
-      (m) => m.provider === 'gemini' && m.status !== 'unavailable' && m.status !== 'critical'
+      (m) =>
+        m.provider === 'gemini' &&
+        m.status !== 'unavailable' &&
+        m.status !== 'critical' &&
+        (data.tier !== 'free' || m.tierRequirement === 'free')
     );
     if (candidates.length === 0) return null;
     // Prefer highest remaining RPD headroom
@@ -657,37 +678,62 @@ export function AiQuotasTab({
         }
         icon={<Brain className="h-4 w-4" />}
         action={
-          <div className="inline-flex rounded-lg border border-sand bg-ivory p-0.5 text-[11px] dark:border-midnight-border-strong dark:bg-midnight-elevated">
-            <button
-              type="button"
-              onClick={() => setViewMode('cards')}
-              className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 font-semibold transition ${
-                viewMode === 'cards'
-                  ? 'bg-navy text-white shadow-sm dark:bg-champagne dark:text-midnight-canvas'
-                  : 'text-slate-700 hover:text-navy dark:text-slate-300 dark:hover:text-white'
-              }`}
-            >
-              <LayoutGrid className="h-3 w-3" />
-              Cartes
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode('table')}
-              className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 font-semibold transition ${
-                viewMode === 'table'
-                  ? 'bg-navy text-white shadow-sm dark:bg-champagne dark:text-midnight-canvas'
-                  : 'text-slate-700 hover:text-navy dark:text-slate-300 dark:hover:text-white'
-              }`}
-            >
-              <Table2 className="h-3 w-3" />
-              Tableau comparatif
-            </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="inline-flex rounded-lg border border-sand bg-ivory p-0.5 text-[11px] dark:border-midnight-border-strong dark:bg-midnight-elevated">
+              {(
+                [
+                  { id: 'all', label: `Tous (${data.models.length})` },
+                  { id: 'free', label: `Free Tier (${freeCount})` },
+                  { id: 'paid', label: `Paid Tier (${paidCount})` },
+                ] as const
+              ).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setTierFilter(opt.id)}
+                  className={`rounded-md px-2.5 py-1 font-semibold transition ${
+                    tierFilter === opt.id
+                      ? 'bg-navy text-white shadow-sm dark:bg-champagne dark:text-midnight-canvas'
+                      : 'text-slate-700 hover:text-navy dark:text-slate-300 dark:hover:text-white'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="inline-flex rounded-lg border border-sand bg-ivory p-0.5 text-[11px] dark:border-midnight-border-strong dark:bg-midnight-elevated">
+              <button
+                type="button"
+                onClick={() => setViewMode('cards')}
+                className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 font-semibold transition ${
+                  viewMode === 'cards'
+                    ? 'bg-navy text-white shadow-sm dark:bg-champagne dark:text-midnight-canvas'
+                    : 'text-slate-700 hover:text-navy dark:text-slate-300 dark:hover:text-white'
+                }`}
+              >
+                <LayoutGrid className="h-3 w-3" />
+                Cartes
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('table')}
+                className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 font-semibold transition ${
+                  viewMode === 'table'
+                    ? 'bg-navy text-white shadow-sm dark:bg-champagne dark:text-midnight-canvas'
+                    : 'text-slate-700 hover:text-navy dark:text-slate-300 dark:hover:text-white'
+                }`}
+              >
+                <Table2 className="h-3 w-3" />
+                Tableau
+              </button>
+            </div>
           </div>
         }
       >
         {viewMode === 'cards' ? (
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {data.models.map((m) => {
+            {filteredModels.map((m) => {
               const editValues = draftLimits[m.id] ?? m.limits;
               const isSelectedReviews = reviewsModel === m.id;
               const isSelectedPress = pressModel === m.id;
@@ -712,7 +758,17 @@ export function AiQuotasTab({
                           <h3 className="text-sm font-bold text-navy dark:text-white">
                             {m.shortLabel}
                           </h3>
-                          <Badge variant={m.isAlias ? 'champagne' : 'navy'}>{m.role}</Badge>
+                          <Badge
+                            variant={
+                              m.tierRequirement === 'paid'
+                                ? 'amber'
+                                : m.isAlias
+                                  ? 'champagne'
+                                  : 'navy'
+                            }
+                          >
+                            {m.role}
+                          </Badge>
                         </div>
                         <p className="mt-0.5 truncate font-mono text-[11px] text-slate-500 dark:text-slate-400">
                           {m.id}
@@ -906,7 +962,7 @@ export function AiQuotasTab({
                 </tr>
               </thead>
               <tbody className="divide-y divide-sand-subtle bg-white dark:divide-midnight-border dark:bg-midnight-card">
-                {data.models.map((m) => {
+                {filteredModels.map((m) => {
                   const remaining =
                     m.limits.rpd > 0 ? Math.max(0, m.limits.rpd - m.usedToday.requests) : null;
                   return (
@@ -918,7 +974,14 @@ export function AiQuotasTab({
                         scope="row"
                         className="px-3.5 py-3 font-semibold text-navy dark:text-white"
                       >
-                        <div>{m.shortLabel}</div>
+                        <div className="flex items-center gap-1.5">
+                          <span>{m.shortLabel}</span>
+                          {m.tierRequirement === 'paid' && (
+                            <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[9px] font-bold uppercase text-amber-900 dark:bg-amber-950/70 dark:text-amber-200">
+                              Paid
+                            </span>
+                          )}
+                        </div>
                         <div className="font-mono text-[10px] font-normal text-slate-500 dark:text-slate-400">
                           {m.id}
                         </div>

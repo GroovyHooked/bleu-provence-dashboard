@@ -8,15 +8,30 @@ export const ALLOWED_GEMINI_MODELS: ReadonlySet<Exclude<GeminiModelId, 'auto'>> 
   'gemini-helium',
   'gemini-4-hydrogen',
   'gemini-3.8-flash',
+  'gemini-3.6-flash',
   'gemini-3.5-flash-lite',
+  'gemini-3.1-flash-lite',
+  'gemini-3-flash-preview',
+  'gemma-4-31b-it',
+  'gemma-4-26b-a4b-it',
   'gemini-flash-latest',
   'gemini-flash-lite-latest',
+  'gemini-4-carbon',
+  'gemini-4-neon',
+  'gemini-4-argon',
+  'gemini-3.1-pro-preview',
 ]);
 
 const THINKING_LEVEL_MODELS: ReadonlySet<string> = new Set([
   'gemini-helium',
   'gemini-4-hydrogen',
   'gemini-3.8-flash',
+  'gemini-3.6-flash',
+  'gemini-3-flash-preview',
+  'gemini-4-carbon',
+  'gemini-4-neon',
+  'gemini-4-argon',
+  'gemini-3.1-pro-preview',
 ]);
 
 export function parseGeminiModel(raw: unknown): GeminiModelId {
@@ -89,11 +104,12 @@ export async function generateGeminiResult(
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
     const startedAt = Date.now();
+    const isGemma = model.startsWith('gemma-');
 
     try {
       const generationConfig: Record<string, unknown> = {
         maxOutputTokens: options.maxOutputTokens ?? 2048,
-        ...(options.jsonMode ? { responseMimeType: 'application/json' } : {}),
+        ...(options.jsonMode && !isGemma ? { responseMimeType: 'application/json' } : {}),
         ...(THINKING_LEVEL_MODELS.has(model)
           ? { thinkingConfig: { thinkingLevel: 'LOW' } }
           : {}),
