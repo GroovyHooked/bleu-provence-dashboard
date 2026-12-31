@@ -33,6 +33,7 @@ import type {
   GbpReviewFilter,
   GbpReviewSort,
   GscCompareMode,
+  GscPeriodDays,
   PriorityAlert,
 } from '../lib/types';
 
@@ -52,6 +53,7 @@ const TABS: Array<{ id: DashboardTab; label: string; icon: typeof LayoutDashboar
 export function Dashboard({ theme, onToggleTheme, onLogout }: DashboardProps) {
   const [activeTab, setActiveTab] = useState<DashboardTab>('morning');
   const [gscCompareMode, setGscCompareMode] = useState<GscCompareMode>('prev');
+  const [gscPeriodDays, setGscPeriodDays] = useState<GscPeriodDays>(28);
   const [reviewSort, setReviewSort] = useState<GbpReviewSort>('recent');
   const [reviewFilter, setReviewFilter] = useState<GbpReviewFilter>('all');
   const queryClient = useQueryClient();
@@ -63,7 +65,7 @@ export function Dashboard({ theme, onToggleTheme, onLogout }: DashboardProps) {
   const press = usePressWatch(true);
   const refreshPress = useRefreshPress();
   const toggleBookmark = useTogglePressBookmark();
-  const gsc = useGsc(true, gscCompareMode);
+  const gsc = useGsc(true, gscCompareMode, gscPeriodDays);
   const reviews = useReviews(true, reviewSort, reviewFilter);
   const shopify = useShopify(true);
   const aiQuotas = useAiQuotas(true);
@@ -244,6 +246,8 @@ export function Dashboard({ theme, onToggleTheme, onLogout }: DashboardProps) {
                 isLoading={gsc.isLoading}
                 compareMode={gscCompareMode}
                 onCompareModeChange={setGscCompareMode}
+                periodDays={gscPeriodDays}
+                onPeriodDaysChange={setGscPeriodDays}
                 theme={theme}
                 compact
               />
@@ -283,6 +287,8 @@ export function Dashboard({ theme, onToggleTheme, onLogout }: DashboardProps) {
               isLoading={gsc.isLoading}
               compareMode={gscCompareMode}
               onCompareModeChange={setGscCompareMode}
+              periodDays={gscPeriodDays}
+              onPeriodDaysChange={setGscPeriodDays}
               theme={theme}
             />
 

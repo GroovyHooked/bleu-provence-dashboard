@@ -10,6 +10,7 @@ import type {
   GeminiModelId,
   GithubVercelResponse,
   GscCompareMode,
+  GscPeriodDays,
   GscResponse,
   HealthResponse,
   PressDraftResponse,
@@ -118,10 +119,15 @@ export function useGeneratePressDraft() {
   });
 }
 
-export function useGsc(enabled: boolean, compareMode: GscCompareMode = 'prev') {
+export function useGsc(
+  enabled: boolean,
+  compareMode: GscCompareMode = 'prev',
+  periodDays: GscPeriodDays = 28
+) {
   return useQuery({
-    queryKey: ['gsc', compareMode],
-    queryFn: () => apiFetch<GscResponse>(`/api/gsc?compare=${compareMode}`),
+    queryKey: ['gsc', compareMode, periodDays],
+    queryFn: () =>
+      apiFetch<GscResponse>(`/api/gsc?compare=${compareMode}&days=${periodDays}`),
     enabled,
   });
 }
