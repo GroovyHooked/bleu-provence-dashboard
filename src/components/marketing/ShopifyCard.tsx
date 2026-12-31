@@ -283,28 +283,28 @@ export function ShopifyCard({ data, isLoading, compact = false }: ShopifyCardPro
           )}
 
           {/* Sales KPIs */}
-          <div className="grid grid-cols-3 gap-2.5">
-            <div className="rounded-xl border border-sand bg-ivory-surface p-3 dark:border-midnight-border dark:bg-midnight-elevated">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-2.5">
+            <div className="col-span-2 min-w-0 rounded-xl border border-sand bg-ivory-surface p-2.5 sm:col-span-1 sm:p-3 dark:border-midnight-border dark:bg-midnight-elevated">
               <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
                 CA 30 j
               </p>
-              <p className="mt-1 tabular-nums text-lg font-bold tracking-tight text-navy dark:text-white">
+              <p className="mt-1 whitespace-nowrap tabular-nums text-[clamp(0.95rem,0.85rem+0.35vw,1.125rem)] font-bold leading-snug tracking-tight text-navy dark:text-white">
                 {formatCurrency(data.revenue30d, data.currency)}
               </p>
             </div>
-            <div className="rounded-xl border border-sand bg-ivory-surface p-3 dark:border-midnight-border dark:bg-midnight-elevated">
+            <div className="min-w-0 rounded-xl border border-sand bg-ivory-surface p-2.5 sm:p-3 dark:border-midnight-border dark:bg-midnight-elevated">
               <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
                 Commandes
               </p>
-              <p className="mt-1 tabular-nums text-lg font-bold tracking-tight text-navy dark:text-white">
+              <p className="mt-1 whitespace-nowrap tabular-nums text-[clamp(0.95rem,0.85rem+0.35vw,1.125rem)] font-bold leading-snug tracking-tight text-navy dark:text-white">
                 {formatNumber(data.orderCount30d)}
               </p>
             </div>
-            <div className="rounded-xl border border-sand bg-ivory-surface p-3 dark:border-midnight-border dark:bg-midnight-elevated">
+            <div className="min-w-0 rounded-xl border border-sand bg-ivory-surface p-2.5 sm:p-3 dark:border-midnight-border dark:bg-midnight-elevated">
               <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
                 Panier moy.
               </p>
-              <p className="mt-1 tabular-nums text-lg font-bold tracking-tight text-navy dark:text-white">
+              <p className="mt-1 whitespace-nowrap tabular-nums text-[clamp(0.95rem,0.85rem+0.35vw,1.125rem)] font-bold leading-snug tracking-tight text-navy dark:text-white">
                 {formatCurrency(data.averageOrderValue, data.currency)}
               </p>
             </div>
@@ -356,19 +356,19 @@ export function ShopifyCard({ data, isLoading, compact = false }: ShopifyCardPro
                 ) : (
                   <ul role="list" className="divide-y divide-sand-subtle dark:divide-midnight-border">
                     {data.recentOrders.map((order) => (
-                      <li key={order.id} className="flex items-center justify-between py-2.5 text-xs">
-                        <div className="min-w-0">
+                      <li key={order.id} className="flex items-center justify-between gap-3 py-2.5 text-xs">
+                        <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
                           <span className="font-semibold text-navy dark:text-sky-200">
                             {order.name}
-                          </span>{' '}
+                          </span>
                           <span className="font-medium text-slate-800 dark:text-slate-200">
                             {order.customer}
                           </span>
-                          <span className="ml-2 text-[11px] text-slate-600 dark:text-slate-400">
+                          <span className="text-[11px] text-slate-600 dark:text-slate-400">
                             {formatRelativeDate(order.createdAt)}
                           </span>
                         </div>
-                        <span className="tabular-nums font-semibold text-navy dark:text-white">
+                        <span className="shrink-0 whitespace-nowrap tabular-nums font-semibold text-navy dark:text-white">
                           {formatCurrency(order.total, order.currency)}
                         </span>
                       </li>
@@ -409,28 +409,28 @@ export function ShopifyCard({ data, isLoading, compact = false }: ShopifyCardPro
                 ) : (
                   <>
                     {/* Inventory Breakdown Strip */}
-                    <div className="grid grid-cols-3 gap-2">
-                      <div className="rounded-xl border border-rose-200/90 bg-rose-50/65 px-3 py-2 dark:border-rose-900/60 dark:bg-rose-950/30">
+                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                      <div className="min-w-0 rounded-xl border border-rose-200/90 bg-rose-50/65 px-3 py-2 dark:border-rose-900/60 dark:bg-rose-950/30">
                         <p className="text-[10px] font-bold uppercase tracking-wider text-rose-800/90 dark:text-rose-300">
                           Critiques (1–2)
                         </p>
-                        <p className="mt-0.5 tabular-nums text-base font-bold text-rose-900 dark:text-rose-200">
+                        <p className="mt-0.5 whitespace-nowrap tabular-nums text-base font-bold text-rose-900 dark:text-rose-200">
                           {formatNumber(summary.criticalCount)}
                         </p>
                       </div>
-                      <div className="rounded-xl border border-amber-200 bg-amber-50/75 px-3 py-2 dark:border-amber-800/60 dark:bg-amber-950/35">
+                      <div className="min-w-0 rounded-xl border border-amber-200 bg-amber-50/75 px-3 py-2 dark:border-amber-800/60 dark:bg-amber-950/35">
                         <p className="text-[10px] font-bold uppercase tracking-wider text-amber-800/90 dark:text-amber-300">
                           Faibles (3–5)
                         </p>
-                        <p className="mt-0.5 tabular-nums text-base font-bold text-amber-950 dark:text-amber-100">
+                        <p className="mt-0.5 whitespace-nowrap tabular-nums text-base font-bold text-amber-950 dark:text-amber-100">
                           {formatNumber(summary.warningCount)}
                         </p>
                       </div>
-                      <div className="rounded-xl border border-sand bg-ivory-surface px-3 py-2 dark:border-midnight-border dark:bg-midnight-elevated">
+                      <div className="col-span-2 min-w-0 rounded-xl border border-sand bg-ivory-surface px-3 py-2 sm:col-span-1 dark:border-midnight-border dark:bg-midnight-elevated">
                         <p className="text-[10px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
                           Ruptures (0)
                         </p>
-                        <p className="mt-0.5 tabular-nums text-base font-bold text-navy dark:text-white">
+                        <p className="mt-0.5 whitespace-nowrap tabular-nums text-base font-bold text-navy dark:text-white">
                           {formatNumber(summary.outOfStockCount)}
                         </p>
                       </div>
@@ -551,7 +551,7 @@ export function ShopifyCard({ data, isLoading, compact = false }: ShopifyCardPro
                             id={sortSelectId}
                             value={sortBy}
                             onChange={(e) => handleSortChange(e.target.value as StockSort)}
-                            className="rounded-lg border border-sand bg-white px-2 py-1.5 text-[11px] font-semibold text-navy focus-visible:border-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy/35 dark:border-midnight-border-strong dark:bg-midnight-card dark:text-slate-100 dark:focus-visible:border-champagne dark:focus-visible:ring-champagne/45"
+                            className="min-w-0 flex-1 rounded-lg border border-sand bg-white px-2 py-1.5 text-[11px] font-semibold text-navy focus-visible:border-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy/35 sm:flex-initial dark:border-midnight-border-strong dark:bg-midnight-card dark:text-slate-100 dark:focus-visible:border-champagne dark:focus-visible:ring-champagne/45"
                           >
                             <option value="priority">Urgence &amp; ventes</option>
                             <option value="stock_asc">Stock croissant</option>
