@@ -232,39 +232,39 @@ export function Dashboard({ theme, onToggleTheme, onLogout }: DashboardProps) {
         )}
 
         {activeTab === 'marketing' && (
-          <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-            <div className="lg:col-span-7">
-              <GscCard
-                data={gsc.data}
-                isLoading={gsc.isLoading}
-                compareMode={gscCompareMode}
-                onCompareModeChange={setGscCompareMode}
-                theme={theme}
-              />
-            </div>
-            <div className="lg:col-span-5">
-              <ReviewsCard
-                data={reviews.data}
-                isLoading={reviews.isLoading}
-                isFetching={reviews.isFetching}
-                sort={reviewSort}
-                filter={reviewFilter}
-                onSortChange={setReviewSort}
-                onFilterChange={setReviewFilter}
-              />
-            </div>
-            <div className="lg:col-span-7">
-              <PressWatchCard
-                data={press.data}
-                isLoading={press.isLoading}
-                onRefresh={() => refreshPress.mutate()}
-                isRefreshing={refreshPress.isPending}
-                onToggleBookmark={(id, bookmarked) => toggleBookmark.mutate({ id, bookmarked })}
-              />
-            </div>
-            <div className="flex flex-col gap-5 lg:col-span-5">
-              <ShopifyCard data={shopify.data} isLoading={shopify.isLoading} />
-              <QuickLinksCard />
+          <div className="space-y-4 lg:space-y-5">
+            <GscCard
+              data={gsc.data}
+              isLoading={gsc.isLoading}
+              compareMode={gscCompareMode}
+              onCompareModeChange={setGscCompareMode}
+              theme={theme}
+            />
+
+            <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12 lg:gap-5">
+              <div className="flex flex-col gap-4 lg:col-span-6 lg:gap-5">
+                <ReviewsCard
+                  data={reviews.data}
+                  isLoading={reviews.isLoading}
+                  isFetching={reviews.isFetching}
+                  sort={reviewSort}
+                  filter={reviewFilter}
+                  onSortChange={setReviewSort}
+                  onFilterChange={setReviewFilter}
+                />
+                <PressWatchCard
+                  data={press.data}
+                  isLoading={press.isLoading}
+                  onRefresh={() => refreshPress.mutate()}
+                  isRefreshing={refreshPress.isPending}
+                  onToggleBookmark={(id, bookmarked) => toggleBookmark.mutate({ id, bookmarked })}
+                />
+              </div>
+
+              <div className="flex flex-col gap-4 lg:col-span-6 lg:gap-5">
+                <ShopifyCard data={shopify.data} isLoading={shopify.isLoading} />
+                <QuickLinksCard />
+              </div>
             </div>
           </div>
         )}

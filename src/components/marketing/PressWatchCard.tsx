@@ -2,6 +2,8 @@ import { useState } from 'react';
 import {
   Bookmark,
   Check,
+  ChevronDown,
+  ChevronUp,
   Copy,
   ExternalLink,
   Loader2,
@@ -76,6 +78,9 @@ function CopyButton({ text, label = 'Copier' }: { text: string; label?: string }
   );
 }
 
+const INITIAL_VISIBLE_ARTICLES = 6;
+const LOAD_MORE_ARTICLES_STEP = 8;
+
 export function PressWatchCard({
   data,
   isLoading,
@@ -84,7 +89,14 @@ export function PressWatchCard({
   onToggleBookmark,
   limit,
 }: PressWatchCardProps) {
-  const articles = data?.articles ? (limit ? data.articles.slice(0, limit) : data.articles) : [];
+  const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE_ARTICLES);
+  const allArticles = data?.articles ?? [];
+  const articles = limit ? allArticles.slice(0, limit) : allArticles.slice(0, visibleCount);
+  const remainingCount = limit ? 0 : Math.max(0, allArticles.length - articles.length);
+  const canCollapse =
+    !limit &&
+    visibleCount > INITIAL_VISIBLE_ARTICLES &&
+    allArticles.length > INITIAL_VISIBLE_ARTICLES;
   const draftMutation = useGeneratePressDraft();
   const { model: pressModel, setModel: setPressModel, activeOption } =
     useCardAiModel('bp_ai_model_press');
@@ -238,6 +250,32 @@ export function PressWatchCard({
                 </li>
               ))}
             </ul>
+          )}
+
+          {/* Expand / Collapse Footer (full view only) */}
+          {!limit && (remainingCount > 0 || canCollapse) && (
+            <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+              {remainingCount > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setVisibleCount((prev) => prev + LOAD_MORE_ARTICLES_STEP)}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-sand bg-white px-3 py-1.5 text-[11px] font-semibold text-navy transition hover:border-champagne hover:bg-champagne-soft/50 dark:border-midnight-border-strong dark:bg-midnight-card dark:text-slate-100 dark:hover:border-champagne/60"
+                >
+                  <ChevronDown className="h-3.5 w-3.5" />
+                  Afficher plus ({remainingCount} autre{remainingCount > 1 ? 's' : ''})
+                </button>
+              )}
+              {canCollapse && (
+                <button
+                  type="button"
+                  onClick={() => setVisibleCount(INITIAL_VISIBLE_ARTICLES)}
+                  className="inline-flex items-center gap-1 rounded-lg border border-sand bg-ivory-surface px-2.5 py-1.5 text-[11px] font-semibold text-slate-600 transition hover:border-sand-strong hover:text-navy dark:border-midnight-border dark:bg-midnight-elevated dark:text-slate-300 dark:hover:text-white"
+                >
+                  <ChevronUp className="h-3.5 w-3.5" />
+                  Réduire
+                </button>
+              )}
+            </div>
           )}
 
           {/* AI Post Draft Drawer */}

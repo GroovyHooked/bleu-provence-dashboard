@@ -130,7 +130,14 @@ export function GscCard({
               <Skeleton key={i} className="h-16" />
             ))}
           </div>
-          <Skeleton className="h-52 w-full" />
+          {compact ? (
+            <Skeleton className="h-52 w-full" />
+          ) : (
+            <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+              <Skeleton className="h-72 w-full lg:col-span-6" />
+              <Skeleton className="h-72 w-full lg:col-span-6" />
+            </div>
+          )}
         </div>
       ) : (
         <div className="space-y-5">
@@ -197,124 +204,138 @@ export function GscCard({
             </div>
           </div>
 
-          {/* Chart */}
-          <div className="rounded-xl border border-sand-subtle bg-ivory-surface/50 p-3 dark:border-midnight-border dark:bg-midnight-elevated/40">
-            <div className="mb-2 flex flex-wrap items-center justify-end gap-4 px-1 text-[11px] font-medium text-slate-600 dark:text-slate-300">
-              <span className="inline-flex items-center gap-1.5">
-                <span
-                  className="inline-block h-0.5 w-4 rounded-full"
-                  style={{ backgroundColor: strokeColor }}
-                />
-                Période actuelle
-              </span>
-              {hasCompareSeries && (
+          {/* Chart + Sub-tabs (side-by-side on desktop in full mode) */}
+          <div className={compact ? undefined : 'grid grid-cols-1 gap-5 lg:grid-cols-12 lg:items-stretch'}>
+            {/* Chart */}
+            <div
+              className={`rounded-xl border border-sand-subtle bg-ivory-surface/50 p-3 dark:border-midnight-border dark:bg-midnight-elevated/40 ${
+                compact ? '' : 'flex flex-col lg:col-span-6'
+              }`}
+            >
+              <div className="mb-2 flex flex-wrap items-center justify-end gap-4 px-1 text-[11px] font-medium text-slate-600 dark:text-slate-300">
                 <span className="inline-flex items-center gap-1.5">
                   <span
-                    className="inline-block h-0 w-4 border-t-2 border-dashed"
-                    style={{ borderColor: compareStrokeColor }}
+                    className="inline-block h-0.5 w-4 rounded-full"
+                    style={{ backgroundColor: strokeColor }}
                   />
-                  {compareSeriesLabel}
+                  Période actuelle
                 </span>
-              )}
-            </div>
-            <div className={compact ? 'h-48 w-full' : 'h-56 w-full'}>
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={data.timeSeries} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
-                  <defs>
-                    <linearGradient id="bpClicks" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor={strokeColor} stopOpacity={isDark ? 0.34 : 0.26} />
-                      <stop offset="95%" stopColor={strokeColor} stopOpacity={0.02} />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke={gridColor} vertical={false} />
-                  <XAxis
-                    dataKey="date"
-                    tick={{ fontSize: 11, fill: tickColor }}
-                    tickFormatter={(v: string) => v.slice(5)}
-                    axisLine={false}
-                    tickLine={false}
-                  />
-                  <YAxis
-                    tick={{ fontSize: 11, fill: tickColor }}
-                    axisLine={false}
-                    tickLine={false}
-                  />
-                  <Tooltip
-                    content={({ active, payload }) => {
-                      if (!active || !payload?.length) return null;
-                      const pt = payload[0]?.payload as {
-                        date: string;
-                        clicks: number;
-                        compareDate?: string;
-                        compareClicks?: number;
-                      };
-                      return (
-                        <div
-                          className="rounded-xl border px-3 py-2 text-xs shadow-lg"
-                          style={{
-                            borderColor: isDark ? '#344A6E' : '#C8BCA8',
-                            backgroundColor: isDark ? '#111C2F' : '#FFFFFF',
-                            color: isDark ? '#F8FAFC' : '#162E52',
-                          }}
-                        >
-                          <div className="flex items-center justify-between gap-4">
-                            <span className="inline-flex items-center gap-1.5 font-medium">
-                              <span
-                                className="inline-block h-2 w-2 rounded-full"
-                                style={{ backgroundColor: strokeColor }}
-                              />
-                              {pt.date}
-                            </span>
-                            <span className="tabular-nums font-bold">
-                              {formatNumber(pt.clicks)} clics
-                            </span>
-                          </div>
-                          {typeof pt.compareClicks === 'number' && (
-                            <div className="mt-1 flex items-center justify-between gap-4 text-slate-600 dark:text-slate-300">
+                {hasCompareSeries && (
+                  <span className="inline-flex items-center gap-1.5">
+                    <span
+                      className="inline-block h-0 w-4 border-t-2 border-dashed"
+                      style={{ borderColor: compareStrokeColor }}
+                    />
+                    {compareSeriesLabel}
+                  </span>
+                )}
+              </div>
+              <div
+                className={
+                  compact
+                    ? 'h-48 w-full'
+                    : 'relative h-56 w-full lg:h-auto lg:min-h-[300px] lg:flex-1'
+                }
+              >
+                <div className={compact ? 'h-full w-full' : 'h-full w-full lg:absolute lg:inset-0'}>
+                  <ResponsiveContainer width="100%" height="100%">
+                  <AreaChart data={data.timeSeries} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
+                    <defs>
+                      <linearGradient id="bpClicks" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor={strokeColor} stopOpacity={isDark ? 0.34 : 0.26} />
+                        <stop offset="95%" stopColor={strokeColor} stopOpacity={0.02} />
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid strokeDasharray="3 3" stroke={gridColor} vertical={false} />
+                    <XAxis
+                      dataKey="date"
+                      tick={{ fontSize: 11, fill: tickColor }}
+                      tickFormatter={(v: string) => v.slice(5)}
+                      axisLine={false}
+                      tickLine={false}
+                    />
+                    <YAxis
+                      tick={{ fontSize: 11, fill: tickColor }}
+                      axisLine={false}
+                      tickLine={false}
+                    />
+                    <Tooltip
+                      content={({ active, payload }) => {
+                        if (!active || !payload?.length) return null;
+                        const pt = payload[0]?.payload as {
+                          date: string;
+                          clicks: number;
+                          compareDate?: string;
+                          compareClicks?: number;
+                        };
+                        return (
+                          <div
+                            className="rounded-xl border px-3 py-2 text-xs shadow-lg"
+                            style={{
+                              borderColor: isDark ? '#344A6E' : '#C8BCA8',
+                              backgroundColor: isDark ? '#111C2F' : '#FFFFFF',
+                              color: isDark ? '#F8FAFC' : '#162E52',
+                            }}
+                          >
+                            <div className="flex items-center justify-between gap-4">
                               <span className="inline-flex items-center gap-1.5 font-medium">
                                 <span
                                   className="inline-block h-2 w-2 rounded-full"
-                                  style={{ backgroundColor: compareStrokeColor }}
+                                  style={{ backgroundColor: strokeColor }}
                                 />
-                                {pt.compareDate ?? compareSeriesLabel}
+                                {pt.date}
                               </span>
-                              <span className="tabular-nums font-semibold">
-                                {formatNumber(pt.compareClicks)} clics
+                              <span className="tabular-nums font-bold">
+                                {formatNumber(pt.clicks)} clics
                               </span>
                             </div>
-                          )}
-                        </div>
-                      );
-                    }}
-                  />
-                  {hasCompareSeries && (
+                            {typeof pt.compareClicks === 'number' && (
+                              <div className="mt-1 flex items-center justify-between gap-4 text-slate-600 dark:text-slate-300">
+                                <span className="inline-flex items-center gap-1.5 font-medium">
+                                  <span
+                                    className="inline-block h-2 w-2 rounded-full"
+                                    style={{ backgroundColor: compareStrokeColor }}
+                                  />
+                                  {pt.compareDate ?? compareSeriesLabel}
+                                </span>
+                                <span className="tabular-nums font-semibold">
+                                  {formatNumber(pt.compareClicks)} clics
+                                </span>
+                              </div>
+                            )}
+                          </div>
+                        );
+                      }}
+                    />
+                    {hasCompareSeries && (
+                      <Area
+                        type="monotone"
+                        dataKey="compareClicks"
+                        name={compareSeriesLabel}
+                        stroke={compareStrokeColor}
+                        strokeWidth={2}
+                        strokeDasharray="4 4"
+                        fill="none"
+                        dot={false}
+                      />
+                    )}
                     <Area
                       type="monotone"
-                      dataKey="compareClicks"
-                      name={compareSeriesLabel}
-                      stroke={compareStrokeColor}
-                      strokeWidth={2}
-                      strokeDasharray="4 4"
-                      fill="none"
-                      dot={false}
+                      dataKey="clicks"
+                      name="Période actuelle"
+                      stroke={strokeColor}
+                      strokeWidth={2.5}
+                      fill="url(#bpClicks)"
                     />
-                  )}
-                  <Area
-                    type="monotone"
-                    dataKey="clicks"
-                    name="Période actuelle"
-                    stroke={strokeColor}
-                    strokeWidth={2.5}
-                    fill="url(#bpClicks)"
-                  />
-                </AreaChart>
-              </ResponsiveContainer>
+                    </AreaChart>
+                  </ResponsiveContainer>
+                </div>
+              </div>
             </div>
-          </div>
 
-          {/* Sub-tabs: Priority queries / Quick Wins / Declining Pages */}
-          {!compact && (
-            <div className="space-y-3">
+            {/* Sub-tabs: Priority queries / Quick Wins / Declining Pages */}
+            {!compact && (
+              <div className="space-y-3 lg:col-span-6">
               <div className="flex flex-wrap items-center gap-1.5 border-b border-sand pb-2.5 dark:border-midnight-border">
                 <button
                   type="button"
@@ -495,6 +516,7 @@ export function GscCard({
               )}
             </div>
           )}
+          </div>
         </div>
       )}
     </Card>
