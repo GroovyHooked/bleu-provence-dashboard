@@ -95,6 +95,8 @@ export function ReviewsCard({
 
   const [replies, setReplies] = useState<Record<string, string>>({});
   const [replyModels, setReplyModels] = useState<Record<string, string>>({});
+  const [inviteContactById, setInviteContactById] = useState<Record<string, boolean>>({});
+  const [replyInviteContactById, setReplyInviteContactById] = useState<Record<string, boolean>>({});
   const [loadingId, setLoadingId] = useState<string | null>(null);
   const [publishingId, setPublishingId] = useState<string | null>(null);
   const [publishedIds, setPublishedIds] = useState<Record<string, boolean>>({});
@@ -115,6 +117,7 @@ export function ReviewsCard({
   }, [data, sort, filter]);
 
   const handleDraftReply = async (review: GbpReview) => {
+    const inviteContact = inviteContactById[review.id] ?? true;
     setLoadingId(review.id);
     setErrorById((prev) => ({ ...prev, [review.id]: '' }));
     try {
@@ -123,8 +126,10 @@ export function ReviewsCard({
         rating: review.rating,
         text: review.text,
         model: reviewModel,
+        inviteContact,
       });
       setReplies((prev) => ({ ...prev, [review.id]: result.reply }));
+      setReplyInviteContactById((prev) => ({ ...prev, [review.id]: inviteContact }));
       if (result.model) {
         setReplyModels((prev) => ({ ...prev, [review.id]: result.model! }));
       }
@@ -428,6 +433,8 @@ export function ReviewsCard({
               {visibleReviews.map((review) => {
                 const draft = replies[review.id];
                 const draftModel = replyModels[review.id];
+                const inviteContact = inviteContactById[review.id] ?? true;
+                const draftInviteContact = replyInviteContactById[review.id];
                 const isDrafting = loadingId === review.id;
                 const isPublishing = publishingId === review.id;
                 const wasPublished = publishedIds[review.id];
@@ -478,28 +485,62 @@ export function ReviewsCard({
 
                     {!compact && (
                       <div className="mt-2.5">
-                        <button
-                          type="button"
-                          onClick={() => void handleDraftReply(review)}
-                          disabled={isDrafting || isPublishing}
-                          className="inline-flex items-center gap-1.5 rounded-lg border border-sand bg-white px-2.5 py-1.5 text-[11px] font-semibold text-navy transition hover:border-champagne hover:bg-champagne-soft/50 disabled:opacity-50 dark:border-midnight-border-strong dark:bg-midnight-card dark:text-champagne-light dark:hover:border-champagne/60"
-                        >
-                          {isDrafting ? (
-                            <>
-                              <Loader2 className="h-3 w-3 animate-spin" />
-                              Rédaction ({activeOption.shortLabel})...
-                            </>
-                          ) : (
-                            <>
-                              <Sparkles className="h-3 w-3 text-champagne-dark dark:text-champagne-light" />
-                              {draft
-                                ? 'Régénérer la réponse IA'
-                                : review.reply
-                                  ? 'Modifier la réponse avec l’IA'
-                                  : 'Brouillon de réponse IA'}
-                            </>
-                          )}
-                        </button>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => void handleDraftReply(review)}
+                            disabled={isDrafting || isPublishing}
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-sand bg-white px-2.5 py-1.5 text-[11px] font-semibold text-navy transition hover:border-champagne hover:bg-champagne-soft/50 disabled:opacity-50 dark:border-midnight-border-strong dark:bg-midnight-card dark:text-champagne-light dark:hover:border-champagne/60"
+                          >
+                            {isDrafting ? (
+                              <>
+                                <Loader2 className="h-3 w-3 animate-spin" />
+                                Rédaction ({activeOption.shortLabel})...
+                              </>
+                            ) : (
+                              <>
+                                <Sparkles className="h-3 w-3 text-champagne-dark dark:text-champagne-light" />
+                                {draft
+                                  ? 'Régénérer la réponse IA'
+                                  : review.reply
+                                    ? 'Modifier la réponse avec l’IA'
+                                    : 'Brouillon de réponse IA'}
+                              </>
+                            )}
+                          </button>
+
+                          <label
+                            className={`inline-flex cursor-pointer select-none items-center gap-2 rounded-lg border border-sand bg-white px-2.5 py-1.5 text-[11px] font-medium text-slate-700 transition hover:border-champagne dark:border-midnight-border-strong dark:bg-midnight-card dark:text-slate-200 dark:hover:border-champagne/60 ${
+                              isDrafting || isPublishing ? 'cursor-not-allowed opacity-50' : ''
+                            }`}
+                          >
+                            <input
+                              type="checkbox"
+                              role="switch"
+                              checked={inviteContact}
+                              disabled={isDrafting || isPublishing}
+                              onChange={(e) =>
+                                setInviteContactById((prev) => ({
+                                  ...prev,
+                                  [review.id]: e.target.checked,
+                                }))
+                              }
+                              aria-label="Inviter le client à nous contacter"
+                              className="peer sr-only"
+                            />
+                            <span
+                              aria-hidden="true"
+                              className="relative inline-flex h-4 w-7 shrink-0 items-center rounded-full bg-sand-strong transition-colors peer-checked:bg-navy peer-focus-visible:outline-none peer-focus-visible:ring-2 peer-focus-visible:ring-champagne peer-focus-visible:ring-offset-1 dark:bg-slate-600 dark:peer-checked:bg-champagne dark:peer-focus-visible:ring-offset-midnight-card"
+                            >
+                              <span
+                                className={`inline-block h-3 w-3 rounded-full bg-white shadow-sm transition-transform dark:bg-midnight-canvas ${
+                                  inviteContact ? 'translate-x-3.5' : 'translate-x-0.5'
+                                }`}
+                              />
+                            </span>
+                            <span>Inviter à contacter</span>
+                          </label>
+                        </div>
 
                         {errMsg && (
                           <p className="mt-1.5 text-[11px] font-medium text-rose-700 dark:text-rose-300">
@@ -517,6 +558,11 @@ export function ReviewsCard({
                                 {draftModel && (
                                   <Badge variant="neutral">
                                     {getGeminiModelLabel(draftModel)}
+                                  </Badge>
+                                )}
+                                {draftInviteContact !== undefined && (
+                                  <Badge variant={draftInviteContact ? 'champagne' : 'neutral'}>
+                                    {draftInviteContact ? 'Avec contact' : 'Sans contact'}
                                   </Badge>
                                 )}
                               </div>

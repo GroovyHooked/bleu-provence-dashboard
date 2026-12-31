@@ -145,6 +145,7 @@ export function useGenerateReviewReply() {
       rating: number;
       text: string;
       model?: GeminiModelId;
+      inviteContact?: boolean;
     }) =>
       apiFetch<ReviewReplyResponse>('/api/reviews', {
         method: 'POST',

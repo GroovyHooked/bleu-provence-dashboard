@@ -526,12 +526,17 @@ async function generateReviewReply(
   author: string,
   rating: number,
   text: string,
-  model?: GeminiModelId
+  model?: GeminiModelId,
+  inviteContact = true
 ): Promise<{ text: string; model: string }> {
   const toneNote =
     rating <= 3
-      ? 'This is a 1–3 star review. Be gracious, empathetic, never defensive, acknowledge the specific concern sincerely, and warmly invite the guest to reach out directly to our management team so we may make their next visit truly memorable.'
-      : 'This is a 4–5 star review. Express warm, genuine Provençal gratitude, reference one specific detail they mentioned, and invite them back soon.';
+      ? inviteContact
+        ? 'This is a 1–3 star review. Be gracious, empathetic, never defensive, acknowledge the specific concern sincerely, and warmly invite the guest to reach out directly to our management team so we may make their next visit truly memorable.'
+        : 'This is a 1–3 star review. Be gracious, empathetic, never defensive, and acknowledge the specific concern sincerely. IMPORTANT: Do NOT invite the guest to contact, email, call, message, or reach out to our team or management (no call-to-action to get in touch).'
+      : inviteContact
+        ? 'This is a 4–5 star review. Express warm, genuine Provençal gratitude, reference one specific detail they mentioned, warmly invite them to reach out directly to our team for any future visit or special request, and invite them back soon.'
+        : 'This is a 4–5 star review. Express warm, genuine Provençal gratitude, reference one specific detail they mentioned, and invite them back soon. IMPORTANT: Do NOT invite the guest to contact, email, call, message, or reach out to our team or management (no call-to-action to get in touch).';
 
   const prompt = [
     'You are writing an official Google Business Profile owner reply on behalf of Bleu Provence (French fine-dining restaurant & Wine Spectator Grand Award cellar in Naples, FL).',
@@ -564,20 +569,30 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
               rating?: number;
               text?: string;
               model?: GeminiModelId;
+              inviteContact?: boolean;
             })
           : ((req.body ?? {}) as {
               author?: string;
               rating?: number;
               text?: string;
               model?: GeminiModelId;
+              inviteContact?: boolean;
             });
 
       const author = body.author ?? 'Guest';
       const rating = typeof body.rating === 'number' ? body.rating : 5;
       const text = body.text ?? '';
       const selectedModel = parseGeminiModel(body.model);
+      const inviteContact =
+        typeof body.inviteContact === 'boolean' ? body.inviteContact : true;
 
-      const generated = await generateReviewReply(author, rating, text, selectedModel);
+      const generated = await generateReviewReply(
+        author,
+        rating,
+        text,
+        selectedModel,
+        inviteContact
+      );
       const payload: ReviewReplyResponse = {
         reply: generated.text,
         generatedAt: new Date().toISOString(),
