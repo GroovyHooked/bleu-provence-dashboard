@@ -190,10 +190,17 @@ function getGbpOAuthCredentials(): {
   clientSecret: string;
   refreshToken: string;
 } | null {
-  const clientId = process.env.GBP_OAUTH_CLIENT_ID ?? process.env.GSC_OAUTH_CLIENT_ID;
-  const clientSecret =
-    process.env.GBP_OAUTH_CLIENT_SECRET ?? process.env.GSC_OAUTH_CLIENT_SECRET;
-  const refreshToken = process.env.GBP_OAUTH_REFRESH_TOKEN;
+  const clientId = (
+    process.env.GBP_OAUTH_CLIENT_ID?.trim() ||
+    process.env.GSC_OAUTH_CLIENT_ID?.trim() ||
+    ''
+  );
+  const clientSecret = (
+    process.env.GBP_OAUTH_CLIENT_SECRET?.trim() ||
+    process.env.GSC_OAUTH_CLIENT_SECRET?.trim() ||
+    ''
+  );
+  const refreshToken = process.env.GBP_OAUTH_REFRESH_TOKEN?.trim() || '';
   if (!clientId || !clientSecret || !refreshToken) return null;
   return { clientId, clientSecret, refreshToken };
 }

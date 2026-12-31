@@ -287,9 +287,9 @@ function sumTotals(rows: GscApiRow[]) {
 }
 
 async function getOAuthRefreshAccessToken(): Promise<string | null> {
-  const clientId = process.env.GSC_OAUTH_CLIENT_ID;
-  const clientSecret = process.env.GSC_OAUTH_CLIENT_SECRET;
-  const refreshToken = process.env.GSC_OAUTH_REFRESH_TOKEN;
+  const clientId = process.env.GSC_OAUTH_CLIENT_ID?.trim();
+  const clientSecret = process.env.GSC_OAUTH_CLIENT_SECRET?.trim();
+  const refreshToken = process.env.GSC_OAUTH_REFRESH_TOKEN?.trim();
   if (!clientId || !clientSecret || !refreshToken) return null;
 
   const res = await fetch('https://oauth2.googleapis.com/token', {
@@ -304,7 +304,16 @@ async function getOAuthRefreshAccessToken(): Promise<string | null> {
   });
 
   if (!res.ok) {
-    throw new Error(`OAuth Refresh Google échoué (HTTP ${res.status})`);
+    let detail = `HTTP ${res.status}`;
+    try {
+      const errJson = (await res.json()) as { error_description?: string; error?: string };
+      if (errJson.error_description || errJson.error) {
+        detail = `${detail} — ${errJson.error_description ?? errJson.error}`;
+      }
+    } catch {
+      // ignore parse failure
+    }
+    throw new Error(`OAuth Refresh Google échoué (${detail})`);
   }
   const data = (await res.json()) as { access_token: string };
   return data.access_token;
