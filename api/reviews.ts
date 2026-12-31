@@ -549,7 +549,18 @@ async function generateReviewReply(
     `Review: ${text || '(No written comment, star rating only)'}`,
   ].join('\n');
 
-  return generateGeminiResult({ prompt, model, maxOutputTokens: 1536 });
+  const result = await generateGeminiResult({ prompt, model, maxOutputTokens: 2048 });
+  const bodyWithoutSignature = result.text
+    .replace(/(?:warmly|chaleureusement),?\s*(?:the\s+bleu\s+provence\s+team|l['’]équipe\s+bleu\s+provence)\.?$/i, '')
+    .trim();
+
+  if (bodyWithoutSignature.length < 40) {
+    throw new Error(
+      `Réponse Gemini incomplète (${result.model}) : texte trop court ou signature seule.`
+    );
+  }
+
+  return result;
 }
 
 // =============================================================================

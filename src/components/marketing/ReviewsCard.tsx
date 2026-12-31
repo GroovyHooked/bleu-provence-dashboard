@@ -549,12 +549,19 @@ export function ReviewsCard({
                         )}
 
                         {draft && (
-                          <div className="mt-2.5 rounded-xl border border-champagne/55 bg-champagne-soft/60 p-3 dark:border-champagne/35 dark:bg-midnight-card">
+                          <div
+                            className={`mt-2.5 rounded-xl border border-champagne/55 bg-champagne-soft/60 p-3 dark:border-champagne/35 dark:bg-midnight-card ${
+                              errMsg ? 'opacity-75' : ''
+                            }`}
+                          >
                             <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
                               <div className="flex flex-wrap items-center gap-1.5">
                                 <span className="text-[10px] font-bold uppercase tracking-wider text-champagne-dark dark:text-champagne-light">
                                   Brouillon de réponse IA
                                 </span>
+                                {errMsg && (
+                                  <Badge variant="amber">Tentative précédente</Badge>
+                                )}
                                 {draftModel && (
                                   <Badge variant="neutral">
                                     {getGeminiModelLabel(draftModel)}

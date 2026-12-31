@@ -1,7 +1,7 @@
 import type { GeminiModelId } from './types.js';
 
 const DEFAULT_GEMINI_MODELS = ['gemini-flash-lite-latest', 'gemini-flash-latest'];
-const REQUEST_TIMEOUT_MS = 25_000;
+const REQUEST_TIMEOUT_MS = 45_000;
 
 export const ALLOWED_GEMINI_MODELS: ReadonlySet<Exclude<GeminiModelId, 'auto'>> = new Set([
   'gemini-helium',
@@ -47,7 +47,10 @@ interface GeminiPart {
 }
 
 interface GeminiResponse {
-  candidates?: Array<{ content?: { parts?: GeminiPart[] } }>;
+  candidates?: Array<{
+    content?: { parts?: GeminiPart[] };
+    finishReason?: string;
+  }>;
   error?: { message?: string; status?: string };
 }
 
@@ -105,7 +108,26 @@ export async function generateGeminiResult(
       const data = (await res.json().catch(() => ({}))) as GeminiResponse;
 
       if (res.ok) {
-        const parts = data.candidates?.[0]?.content?.parts ?? [];
+        const candidate = data.candidates?.[0];
+        const finishReason = candidate?.finishReason;
+
+        if (finishReason && finishReason !== 'STOP') {
+          if (finishReason === 'MAX_TOKENS') {
+            throw new Error(
+              `Réponse Gemini tronquée (${model}, finishReason=MAX_TOKENS).`
+            );
+          }
+          if (finishReason === 'SAFETY' || finishReason === 'PROHIBITED_CONTENT') {
+            throw new Error(
+              `Réponse Gemini bloquée (${model}, finishReason=${finishReason}).`
+            );
+          }
+          throw new Error(
+            `Réponse Gemini incomplète (${model}, finishReason=${finishReason}).`
+          );
+        }
+
+        const parts = candidate?.content?.parts ?? [];
         const text = parts
           .filter((part) => !part.thought && typeof part.text === 'string')
           .map((part) => part.text)
@@ -113,7 +135,9 @@ export async function generateGeminiResult(
           .trim();
 
         if (!text) {
-          throw new Error(`Réponse Gemini vide (${model}).`);
+          throw new Error(
+            `Réponse Gemini vide (${model}${finishReason ? `, finishReason=${finishReason}` : ''}).`
+          );
         }
         return { text, model };
       }
