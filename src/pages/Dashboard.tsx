@@ -23,7 +23,13 @@ import {
   useShopify,
   useTogglePressBookmark,
 } from '../hooks/useDashboardData';
-import type { DashboardTab, GscCompareMode, PriorityAlert } from '../lib/types';
+import type {
+  DashboardTab,
+  GbpReviewFilter,
+  GbpReviewSort,
+  GscCompareMode,
+  PriorityAlert,
+} from '../lib/types';
 
 interface DashboardProps {
   theme: 'light' | 'dark';
@@ -40,6 +46,8 @@ const TABS: Array<{ id: DashboardTab; label: string; icon: typeof LayoutDashboar
 export function Dashboard({ theme, onToggleTheme, onLogout }: DashboardProps) {
   const [activeTab, setActiveTab] = useState<DashboardTab>('morning');
   const [gscCompareMode, setGscCompareMode] = useState<GscCompareMode>('prev');
+  const [reviewSort, setReviewSort] = useState<GbpReviewSort>('recent');
+  const [reviewFilter, setReviewFilter] = useState<GbpReviewFilter>('all');
   const queryClient = useQueryClient();
 
   const health = useHealth(true);
@@ -50,7 +58,7 @@ export function Dashboard({ theme, onToggleTheme, onLogout }: DashboardProps) {
   const refreshPress = useRefreshPress();
   const toggleBookmark = useTogglePressBookmark();
   const gsc = useGsc(true, gscCompareMode);
-  const reviews = useReviews(true);
+  const reviews = useReviews(true, reviewSort, reviewFilter);
   const shopify = useShopify(true);
 
   const isRefreshing =
@@ -235,7 +243,15 @@ export function Dashboard({ theme, onToggleTheme, onLogout }: DashboardProps) {
               />
             </div>
             <div className="lg:col-span-5">
-              <ReviewsCard data={reviews.data} isLoading={reviews.isLoading} />
+              <ReviewsCard
+                data={reviews.data}
+                isLoading={reviews.isLoading}
+                isFetching={reviews.isFetching}
+                sort={reviewSort}
+                filter={reviewFilter}
+                onSortChange={setReviewSort}
+                onFilterChange={setReviewFilter}
+              />
             </div>
             <div className="lg:col-span-7">
               <PressWatchCard

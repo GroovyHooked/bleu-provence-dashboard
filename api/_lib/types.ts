@@ -208,23 +208,39 @@ export interface PressDraftResponse {
   cached?: boolean;
 }
 
+export type GbpReviewSort = 'recent' | 'lowest' | 'highest';
+export type GbpReviewFilter = 'all' | 'low' | 'unreplied';
+export type GbpReviewSource = 'gbp' | 'places' | 'demo';
+
+export interface GbpReviewReply {
+  comment: string;
+  updatedAt: string;
+}
+
 export interface GbpReview {
   id: string;
+  reviewName?: string;
   author: string;
   rating: number;
   relativeTime: string;
   publishedAt: string;
   text: string;
   needsAttention: boolean;
+  reply?: GbpReviewReply;
 }
 
 export interface GbpReviewsResponse {
   configured: boolean;
+  source: GbpReviewSource;
   placeName: string;
   rating: number;
   totalReviews: number;
   googleMapsUri: string;
   lowRatingCount: number;
+  unrepliedCount: number;
+  sort: GbpReviewSort;
+  filter: GbpReviewFilter;
+  nextPageToken?: string;
   reviews: GbpReview[];
   error?: string;
 }
@@ -232,6 +248,11 @@ export interface GbpReviewsResponse {
 export interface ReviewReplyResponse {
   reply: string;
   generatedAt: string;
+}
+
+export interface PublishReviewReplyResponse {
+  ok: boolean;
+  reply: GbpReviewReply;
 }
 
 export interface ShopifyOrder {

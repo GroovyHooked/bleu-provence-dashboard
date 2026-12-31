@@ -1,11 +1,16 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   AlertTriangle,
+  ArrowDownUp,
   Check,
+  CheckCircle2,
+  ChevronDown,
   Copy,
   ExternalLink,
+  Filter,
   Loader2,
   MessageSquareHeart,
+  Send,
   Sparkles,
   Star,
 } from 'lucide-react';
@@ -13,14 +18,40 @@ import { Card } from '../ui/Card';
 import { Badge } from '../ui/Badge';
 import { Skeleton } from '../ui/Skeleton';
 import { formatNumber } from '../../lib/format';
-import { useGenerateReviewReply } from '../../hooks/useDashboardData';
-import type { GbpReview, GbpReviewsResponse } from '../../lib/types';
+import {
+  fetchReviewsPage,
+  useGenerateReviewReply,
+  usePublishReviewReply,
+} from '../../hooks/useDashboardData';
+import type {
+  GbpReview,
+  GbpReviewFilter,
+  GbpReviewSort,
+  GbpReviewsResponse,
+} from '../../lib/types';
 
 interface ReviewsCardProps {
   data?: GbpReviewsResponse;
   isLoading: boolean;
+  isFetching?: boolean;
   compact?: boolean;
+  sort?: GbpReviewSort;
+  filter?: GbpReviewFilter;
+  onSortChange?: (sort: GbpReviewSort) => void;
+  onFilterChange?: (filter: GbpReviewFilter) => void;
 }
+
+const SORT_OPTIONS: Array<{ id: GbpReviewSort; label: string }> = [
+  { id: 'recent', label: 'Plus récents' },
+  { id: 'lowest', label: 'Plus mauvais' },
+  { id: 'highest', label: 'Meilleurs' },
+];
+
+const FILTER_OPTIONS: Array<{ id: GbpReviewFilter; label: string; gbpOnly?: boolean }> = [
+  { id: 'all', label: 'Tous' },
+  { id: 'low', label: '≤ 3★' },
+  { id: 'unreplied', label: 'Sans réponse', gbpOnly: true },
+];
 
 function StarRow({ rating }: { rating: number }) {
   return (
@@ -41,12 +72,36 @@ function StarRow({ rating }: { rating: number }) {
   );
 }
 
-export function ReviewsCard({ data, isLoading, compact = false }: ReviewsCardProps) {
+export function ReviewsCard({
+  data,
+  isLoading,
+  isFetching = false,
+  compact = false,
+  sort = 'recent',
+  filter = 'all',
+  onSortChange,
+  onFilterChange,
+}: ReviewsCardProps) {
   const replyMutation = useGenerateReviewReply();
+  const publishMutation = usePublishReviewReply();
+
   const [replies, setReplies] = useState<Record<string, string>>({});
   const [loadingId, setLoadingId] = useState<string | null>(null);
+  const [publishingId, setPublishingId] = useState<string | null>(null);
+  const [publishedIds, setPublishedIds] = useState<Record<string, boolean>>({});
   const [errorById, setErrorById] = useState<Record<string, string>>({});
   const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  // Pagination state for GBP API
+  const [extraReviews, setExtraReviews] = useState<GbpReview[]>([]);
+  const [nextToken, setNextToken] = useState<string | undefined>(undefined);
+  const [loadingMore, setLoadingMore] = useState(false);
+
+  // Reset pagination when base data, sort, or filter changes
+  useEffect(() => {
+    setExtraReviews([]);
+    setNextToken(data?.nextPageToken);
+  }, [data, sort, filter]);
 
   const handleDraftReply = async (review: GbpReview) => {
     setLoadingId(review.id);
@@ -68,6 +123,33 @@ export function ReviewsCard({ data, isLoading, compact = false }: ReviewsCardPro
     }
   };
 
+  const handlePublishReply = async (review: GbpReview) => {
+    const comment = replies[review.id]?.trim();
+    if (!review.reviewName || !comment) return;
+    setPublishingId(review.id);
+    setErrorById((prev) => ({ ...prev, [review.id]: '' }));
+    try {
+      await publishMutation.mutateAsync({
+        reviewName: review.reviewName,
+        comment,
+      });
+      setPublishedIds((prev) => ({ ...prev, [review.id]: true }));
+      setReplies((prev) => {
+        const next = { ...prev };
+        delete next[review.id];
+        return next;
+      });
+    } catch (err) {
+      setErrorById((prev) => ({
+        ...prev,
+        [review.id]:
+          err instanceof Error ? err.message : 'Erreur lors de la publication sur Google.',
+      }));
+    } finally {
+      setPublishingId(null);
+    }
+  };
+
   const handleCopy = async (id: string, text: string) => {
     try {
       await navigator.clipboard.writeText(text);
@@ -78,14 +160,40 @@ export function ReviewsCard({ data, isLoading, compact = false }: ReviewsCardPro
     }
   };
 
-  const visibleReviews = data ? (compact ? data.reviews.slice(0, 2) : data.reviews) : [];
+  const handleLoadMore = async () => {
+    if (!nextToken || loadingMore) return;
+    setLoadingMore(true);
+    try {
+      const page = await fetchReviewsPage(sort, filter, nextToken);
+      setExtraReviews((prev) => {
+        const seen = new Set([
+          ...(data?.reviews ?? []).map((r) => r.id),
+          ...prev.map((r) => r.id),
+        ]);
+        const fresh = page.reviews.filter((r) => !seen.has(r.id));
+        return [...prev, ...fresh];
+      });
+      setNextToken(page.nextPageToken);
+    } catch {
+      // ignore pagination error silently
+    } finally {
+      setLoadingMore(false);
+    }
+  };
+
+  const combinedReviews = data ? [...data.reviews, ...extraReviews] : [];
+  const visibleReviews = compact ? combinedReviews.slice(0, 2) : combinedReviews;
+  const isGbpApi = data?.source === 'gbp';
+  const isPlacesFallback = data?.source === 'places';
 
   return (
     <Card
       title="Avis Google Business Profile"
       subtitle={
         data
-          ? `${data.placeName} · ${formatNumber(data.totalReviews)} avis au total`
+          ? `${data.placeName} · ${formatNumber(data.totalReviews)} avis au total${
+              isGbpApi ? ' · GBP API' : isPlacesFallback ? ' · Places (top 5)' : ''
+            }`
           : 'Note moyenne & réponses IA'
       }
       icon={<MessageSquareHeart className="h-4 w-4" />}
@@ -99,7 +207,9 @@ export function ReviewsCard({ data, isLoading, compact = false }: ReviewsCardPro
               </Badge>
             )}
             <Badge variant={data.configured ? 'emerald' : 'amber'}>
-              {data.configured ? `${data.rating.toFixed(1)} ★` : `Aperçu · ${data.rating.toFixed(1)} ★`}
+              {data.configured
+                ? `${data.rating.toFixed(1)} ★`
+                : `Aperçu · ${data.rating.toFixed(1)} ★`}
             </Badge>
           </div>
         ) : null
@@ -112,18 +222,35 @@ export function ReviewsCard({ data, isLoading, compact = false }: ReviewsCardPro
         </div>
       ) : (
         <div className="space-y-3">
+          {/* Status / Error Banners */}
           {!data.configured && (
             <div className="rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900 dark:border-amber-700/70 dark:bg-amber-950/60 dark:text-amber-200">
               {data.error ? (
                 <>
-                  <strong>Erreur Google Places</strong> : {data.error}
+                  <strong>Erreur API Google</strong> : {data.error}
                 </>
               ) : (
                 <>
-                  Mode aperçu — Ajouter <code className="font-mono font-semibold">GBP_PLACE_ID</code>{' '}
-                  (et activer <em>Places API (New)</em> sur votre clé Google Cloud) dans Vercel.
+                  Mode aperçu — Ajouter{' '}
+                  <code className="font-mono font-semibold">GBP_OAUTH_REFRESH_TOKEN</code>{' '}
+                  (API Google Business Profile complète) ou{' '}
+                  <code className="font-mono font-semibold">GBP_PLACE_ID</code> dans Vercel.
                 </>
               )}
+            </div>
+          )}
+
+          {isPlacesFallback && !compact && (
+            <div className="rounded-xl border border-sand bg-ivory-surface px-3.5 py-2 text-[11px] leading-relaxed text-slate-600 dark:border-midnight-border dark:bg-midnight-elevated dark:text-slate-300">
+              {data.error ? (
+                <p className="mb-1 text-amber-800 dark:text-amber-300">
+                  <strong>Bascule Places API</strong> — {data.error}
+                </p>
+              ) : null}
+              Connecté via <strong>Places API</strong> (limité aux 5 avis les plus pertinents).
+              Ajoutez <code className="font-mono font-semibold">GBP_OAUTH_REFRESH_TOKEN</code>{' '}
+              dans Vercel pour charger tous les avis, les vrais plus récents/mauvais et publier les
+              réponses.
             </div>
           )}
 
@@ -151,107 +278,275 @@ export function ReviewsCard({ data, isLoading, compact = false }: ReviewsCardPro
             </a>
           </div>
 
-          {/* Reviews List */}
-          <ul className="space-y-2.5">
-            {visibleReviews.map((review) => {
-              const draft = replies[review.id];
-              const isDrafting = loadingId === review.id;
-              const errMsg = errorById[review.id];
-              return (
-                <li
-                  key={review.id}
-                  className={`rounded-xl border p-3.5 text-xs ${
-                    review.needsAttention
-                      ? 'border-rose-300 bg-rose-50/70 dark:border-rose-800/70 dark:bg-rose-950/35'
-                      : 'border-sand bg-ivory-surface/50 dark:border-midnight-border dark:bg-midnight-elevated/60'
-                  }`}
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <span className="font-semibold text-navy dark:text-white">
-                        {review.author}
-                      </span>
-                      <StarRow rating={review.rating} />
-                      {review.needsAttention && <Badge variant="rose">À traiter</Badge>}
-                    </div>
-                    <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">
-                      {review.relativeTime}
-                    </span>
-                  </div>
-
-                  {review.text && (
-                    <p className="mt-1.5 leading-relaxed text-slate-700 dark:text-slate-200">
-                      {review.text}
-                    </p>
-                  )}
-
-                  {!compact && (
-                    <div className="mt-2.5">
+          {/* Sort & Filter Controls (full view only) */}
+          {!compact && onSortChange && onFilterChange && (
+            <div className="flex flex-col gap-2 rounded-xl border border-sand bg-ivory-surface/60 p-2.5 dark:border-midnight-border dark:bg-midnight-elevated/50">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-1">
+                  <span className="mr-1 inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    <ArrowDownUp className="h-3 w-3" />
+                    Tri
+                  </span>
+                  {SORT_OPTIONS.map((opt) => {
+                    const active = sort === opt.id;
+                    return (
                       <button
+                        key={opt.id}
                         type="button"
-                        onClick={() => void handleDraftReply(review)}
-                        disabled={isDrafting}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-sand bg-white px-2.5 py-1.5 text-[11px] font-semibold text-navy transition hover:border-champagne hover:bg-champagne-soft/50 disabled:opacity-50 dark:border-midnight-border-strong dark:bg-midnight-card dark:text-champagne-light dark:hover:border-champagne/60"
+                        onClick={() => onSortChange(opt.id)}
+                        className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${
+                          active
+                            ? 'bg-navy text-white shadow-sm dark:bg-champagne dark:text-midnight-canvas'
+                            : 'border border-sand bg-white text-slate-700 hover:border-champagne hover:text-navy dark:border-midnight-border-strong dark:bg-midnight-card dark:text-slate-200 dark:hover:border-champagne/60'
+                        }`}
                       >
-                        {isDrafting ? (
-                          <>
-                            <Loader2 className="h-3 w-3 animate-spin" />
-                            Rédaction IA...
-                          </>
-                        ) : (
-                          <>
-                            <Sparkles className="h-3 w-3 text-champagne-dark dark:text-champagne-light" />
-                            {draft ? 'Régénérer la réponse IA' : 'Brouillon de réponse IA'}
-                          </>
-                        )}
+                        {opt.label}
                       </button>
+                    );
+                  })}
+                </div>
+                {isFetching && (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin text-champagne-dark dark:text-champagne-light" />
+                )}
+              </div>
 
-                      {errMsg && (
-                        <p className="mt-1.5 text-[11px] font-medium text-rose-700 dark:text-rose-300">
-                          {errMsg}
-                        </p>
+              <div className="flex flex-wrap items-center gap-1">
+                <span className="mr-1 inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  <Filter className="h-3 w-3" />
+                  Filtre
+                </span>
+                {FILTER_OPTIONS.filter((opt) => !opt.gbpOnly || !isPlacesFallback).map((opt) => {
+                  const active = filter === opt.id;
+                  const count =
+                    opt.id === 'low'
+                      ? data.lowRatingCount
+                      : opt.id === 'unreplied'
+                        ? data.unrepliedCount
+                        : null;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => onFilterChange(opt.id)}
+                      className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${
+                        active
+                          ? 'bg-navy text-white shadow-sm dark:bg-champagne dark:text-midnight-canvas'
+                          : 'border border-sand bg-white text-slate-700 hover:border-champagne hover:text-navy dark:border-midnight-border-strong dark:bg-midnight-card dark:text-slate-200 dark:hover:border-champagne/60'
+                      }`}
+                    >
+                      {opt.label}
+                      {count !== null && count > 0 && (
+                        <span
+                          className={`rounded-full px-1.5 text-[10px] tabular-nums ${
+                            active
+                              ? 'bg-white/20 text-white dark:bg-midnight-canvas/20 dark:text-midnight-canvas'
+                              : opt.id === 'low'
+                                ? 'bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300'
+                                : 'bg-ivory-deep text-slate-700 dark:bg-midnight-elevated dark:text-slate-300'
+                          }`}
+                        >
+                          {count}
+                        </span>
                       )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
 
-                      {draft && (
-                        <div className="mt-2.5 rounded-xl border border-champagne/55 bg-champagne-soft/60 p-3 dark:border-champagne/35 dark:bg-midnight-card">
-                          <div className="mb-1.5 flex items-center justify-between">
-                            <span className="text-[10px] font-bold uppercase tracking-wider text-champagne-dark dark:text-champagne-light">
-                              Brouillon de réponse (EN)
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() => void handleCopy(review.id, draft)}
-                              className="inline-flex items-center gap-1 rounded-md border border-sand bg-white px-2 py-0.5 text-[11px] font-semibold text-navy hover:border-champagne dark:border-midnight-border-strong dark:bg-midnight-elevated dark:text-slate-100"
-                            >
-                              {copiedId === review.id ? (
-                                <>
-                                  <Check className="h-3 w-3 text-emerald-600" />
-                                  Copié
-                                </>
-                              ) : (
-                                <>
-                                  <Copy className="h-3 w-3" />
-                                  Copier
-                                </>
-                              )}
-                            </button>
-                          </div>
-                          <textarea
-                            rows={4}
-                            value={draft}
-                            onChange={(e) =>
-                              setReplies((prev) => ({ ...prev, [review.id]: e.target.value }))
-                            }
-                            className="w-full resize-y rounded-lg border border-sand bg-white p-2.5 text-xs leading-relaxed text-slate-800 outline-none focus:border-navy dark:border-midnight-border-strong dark:bg-midnight-elevated dark:text-slate-100 dark:focus:border-champagne"
-                          />
-                        </div>
-                      )}
+          {/* Reviews List */}
+          {visibleReviews.length === 0 ? (
+            <div className="rounded-xl border border-dashed border-sand px-4 py-6 text-center text-xs text-slate-500 dark:border-midnight-border dark:text-slate-400">
+              Aucun avis ne correspond à ce filtre dans ce lot.
+              {nextToken && (
+                <div className="mt-2.5">
+                  <button
+                    type="button"
+                    onClick={() => void handleLoadMore()}
+                    disabled={loadingMore}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-sand bg-white px-3 py-1.5 text-[11px] font-semibold text-navy transition hover:border-champagne dark:border-midnight-border-strong dark:bg-midnight-card dark:text-slate-100"
+                  >
+                    {loadingMore ? (
+                      <Loader2 className="h-3 w-3 animate-spin" />
+                    ) : (
+                      <ChevronDown className="h-3 w-3" />
+                    )}
+                    Explorer la page suivante
+                  </button>
+                </div>
+              )}
+            </div>
+          ) : (
+            <ul className="space-y-2.5">
+              {visibleReviews.map((review) => {
+                const draft = replies[review.id];
+                const isDrafting = loadingId === review.id;
+                const isPublishing = publishingId === review.id;
+                const wasPublished = publishedIds[review.id];
+                const errMsg = errorById[review.id];
+                return (
+                  <li
+                    key={review.id}
+                    className={`rounded-xl border p-3.5 text-xs ${
+                      review.needsAttention
+                        ? 'border-rose-300 bg-rose-50/70 dark:border-rose-800/70 dark:bg-rose-950/35'
+                        : 'border-sand bg-ivory-surface/50 dark:border-midnight-border dark:bg-midnight-elevated/60'
+                    }`}
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-semibold text-navy dark:text-white">
+                          {review.author}
+                        </span>
+                        <StarRow rating={review.rating} />
+                        {review.needsAttention && <Badge variant="rose">À traiter</Badge>}
+                        {(review.reply || wasPublished) && (
+                          <Badge variant="emerald">
+                            <CheckCircle2 className="h-3 w-3" />
+                            Répondu
+                          </Badge>
+                        )}
+                      </div>
+                      <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">
+                        {review.relativeTime}
+                      </span>
                     </div>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
+
+                    {review.text && (
+                      <p className="mt-1.5 whitespace-pre-line leading-relaxed text-slate-700 dark:text-slate-200">
+                        {review.text}
+                      </p>
+                    )}
+
+                    {/* Existing owner reply from GBP */}
+                    {review.reply && !compact && (
+                      <div className="mt-2.5 rounded-lg border border-emerald-200/80 bg-emerald-50/50 px-3 py-2 text-[11px] text-slate-700 dark:border-emerald-900/60 dark:bg-emerald-950/25 dark:text-slate-200">
+                        <span className="block text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
+                          Réponse du propriétaire
+                        </span>
+                        <p className="mt-1 leading-relaxed">{review.reply.comment}</p>
+                      </div>
+                    )}
+
+                    {!compact && (
+                      <div className="mt-2.5">
+                        <button
+                          type="button"
+                          onClick={() => void handleDraftReply(review)}
+                          disabled={isDrafting || isPublishing}
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-sand bg-white px-2.5 py-1.5 text-[11px] font-semibold text-navy transition hover:border-champagne hover:bg-champagne-soft/50 disabled:opacity-50 dark:border-midnight-border-strong dark:bg-midnight-card dark:text-champagne-light dark:hover:border-champagne/60"
+                        >
+                          {isDrafting ? (
+                            <>
+                              <Loader2 className="h-3 w-3 animate-spin" />
+                              Rédaction IA...
+                            </>
+                          ) : (
+                            <>
+                              <Sparkles className="h-3 w-3 text-champagne-dark dark:text-champagne-light" />
+                              {draft
+                                ? 'Régénérer la réponse IA'
+                                : review.reply
+                                  ? 'Modifier la réponse avec l’IA'
+                                  : 'Brouillon de réponse IA'}
+                            </>
+                          )}
+                        </button>
+
+                        {errMsg && (
+                          <p className="mt-1.5 text-[11px] font-medium text-rose-700 dark:text-rose-300">
+                            {errMsg}
+                          </p>
+                        )}
+
+                        {draft && (
+                          <div className="mt-2.5 rounded-xl border border-champagne/55 bg-champagne-soft/60 p-3 dark:border-champagne/35 dark:bg-midnight-card">
+                            <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+                              <span className="text-[10px] font-bold uppercase tracking-wider text-champagne-dark dark:text-champagne-light">
+                                Brouillon de réponse IA
+                              </span>
+                              <div className="flex items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => void handleCopy(review.id, draft)}
+                                  className="inline-flex items-center gap-1 rounded-md border border-sand bg-white px-2 py-0.5 text-[11px] font-semibold text-navy hover:border-champagne dark:border-midnight-border-strong dark:bg-midnight-elevated dark:text-slate-100"
+                                >
+                                  {copiedId === review.id ? (
+                                    <>
+                                      <Check className="h-3 w-3 text-emerald-600" />
+                                      Copié
+                                    </>
+                                  ) : (
+                                    <>
+                                      <Copy className="h-3 w-3" />
+                                      Copier
+                                    </>
+                                  )}
+                                </button>
+                                {isGbpApi && review.reviewName && (
+                                  <button
+                                    type="button"
+                                    onClick={() => void handlePublishReply(review)}
+                                    disabled={isPublishing}
+                                    className="inline-flex items-center gap-1 rounded-md bg-navy px-2.5 py-0.5 text-[11px] font-semibold text-white transition hover:bg-navy/90 disabled:opacity-50 dark:bg-champagne dark:text-midnight-canvas dark:hover:bg-champagne-light"
+                                  >
+                                    {isPublishing ? (
+                                      <>
+                                        <Loader2 className="h-3 w-3 animate-spin" />
+                                        Publication...
+                                      </>
+                                    ) : (
+                                      <>
+                                        <Send className="h-3 w-3" />
+                                        Publier sur Google
+                                      </>
+                                    )}
+                                  </button>
+                                )}
+                              </div>
+                            </div>
+                            <textarea
+                              rows={4}
+                              value={draft}
+                              onChange={(e) =>
+                                setReplies((prev) => ({ ...prev, [review.id]: e.target.value }))
+                              }
+                              className="w-full resize-y rounded-lg border border-sand bg-white p-2.5 text-xs leading-relaxed text-slate-800 outline-none focus:border-navy dark:border-midnight-border-strong dark:bg-midnight-elevated dark:text-slate-100 dark:focus:border-champagne"
+                            />
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+
+          {/* Pagination (GBP API) */}
+          {!compact && nextToken && visibleReviews.length > 0 && (
+            <div className="pt-1 text-center">
+              <button
+                type="button"
+                onClick={() => void handleLoadMore()}
+                disabled={loadingMore}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-sand bg-white px-3.5 py-1.5 text-xs font-semibold text-navy transition hover:border-champagne hover:bg-champagne-soft/50 disabled:opacity-50 dark:border-midnight-border-strong dark:bg-midnight-card dark:text-slate-100 dark:hover:border-champagne/60"
+              >
+                {loadingMore ? (
+                  <>
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    Chargement...
+                  </>
+                ) : (
+                  <>
+                    <ChevronDown className="h-3.5 w-3.5" />
+                    Charger plus d’avis
+                  </>
+                )}
+              </button>
+            </div>
+          )}
         </div>
       )}
     </Card>

@@ -69,6 +69,7 @@ L'application fonctionne proprement dès le premier déploiement sans ces variab
 | `GSC_SERVICE_ACCOUNT_JSON` / `GSC_SITE_URL` | Remplace le mode aperçu GSC par les vraies données Search Console (28 j) |
 | `SHOPIFY_STORE_DOMAIN` / `SHOPIFY_ADMIN_TOKEN` | Remplace le mode aperçu Shopify par le CA 30 j, commandes et stocks faibles |
 | `PAGESPEED_API_KEY` | Évite les limites de quota public de l'API PageSpeed Insights |
+| `GBP_OAUTH_REFRESH_TOKEN` | Connecte la vraie API Google Business Profile (tous les avis, tri récents/mauvais, filtres, pagination et publication directe des réponses IA) |
 | `PERPLEXITY_API_KEY` | Ajoute un résumé exécutif IA et le sentiment (`positif` / `neutre` / `négatif`) à la veille presse |
 
 ---

@@ -1,6 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiFetch } from '../lib/api';
 import type {
+  GbpReviewFilter,
+  GbpReviewSort,
   GbpReviewsResponse,
   GithubVercelResponse,
   GscCompareMode,
@@ -8,6 +10,7 @@ import type {
   HealthResponse,
   PressDraftResponse,
   PressResponse,
+  PublishReviewReplyResponse,
   ReviewReplyResponse,
   SeoTechReport,
   ShopifyResponse,
@@ -111,10 +114,24 @@ export function useGsc(enabled: boolean, compareMode: GscCompareMode = 'prev') {
   });
 }
 
-export function useReviews(enabled: boolean) {
+export function fetchReviewsPage(
+  sort: GbpReviewSort,
+  filter: GbpReviewFilter,
+  pageToken?: string
+) {
+  const params = new URLSearchParams({ sort, filter });
+  if (pageToken) params.set('pageToken', pageToken);
+  return apiFetch<GbpReviewsResponse>(`/api/reviews?${params.toString()}`);
+}
+
+export function useReviews(
+  enabled: boolean,
+  sort: GbpReviewSort = 'recent',
+  filter: GbpReviewFilter = 'all'
+) {
   return useQuery({
-    queryKey: ['reviews'],
-    queryFn: () => apiFetch<GbpReviewsResponse>('/api/reviews'),
+    queryKey: ['reviews', sort, filter],
+    queryFn: () => fetchReviewsPage(sort, filter),
     enabled,
   });
 }
@@ -126,6 +143,20 @@ export function useGenerateReviewReply() {
         method: 'POST',
         body: JSON.stringify(payload),
       }),
+  });
+}
+
+export function usePublishReviewReply() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: { reviewName: string; comment: string }) =>
+      apiFetch<PublishReviewReplyResponse>('/api/reviews', {
+        method: 'PUT',
+        body: JSON.stringify(payload),
+      }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['reviews'] });
+    },
   });
 }
 
