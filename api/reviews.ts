@@ -527,7 +527,7 @@ async function generateReviewReply(
   rating: number,
   text: string,
   model?: GeminiModelId,
-  inviteContact = true
+  inviteContact = false
 ): Promise<{ text: string; model: string }> {
   const toneNote =
     rating <= 3
@@ -600,7 +600,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const text = body.text ?? '';
       const selectedModel = parseGeminiModel(body.model);
       const inviteContact =
-        typeof body.inviteContact === 'boolean' ? body.inviteContact : true;
+        typeof body.inviteContact === 'boolean' ? body.inviteContact : false;
 
       const generated = await generateReviewReply(
         author,

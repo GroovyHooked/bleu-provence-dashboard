@@ -117,7 +117,7 @@ export function ReviewsCard({
   }, [data, sort, filter]);
 
   const handleDraftReply = async (review: GbpReview) => {
-    const inviteContact = inviteContactById[review.id] ?? true;
+    const inviteContact = inviteContactById[review.id] ?? false;
     setLoadingId(review.id);
     setErrorById((prev) => ({ ...prev, [review.id]: '' }));
     try {
@@ -433,7 +433,7 @@ export function ReviewsCard({
               {visibleReviews.map((review) => {
                 const draft = replies[review.id];
                 const draftModel = replyModels[review.id];
-                const inviteContact = inviteContactById[review.id] ?? true;
+                const inviteContact = inviteContactById[review.id] ?? false;
                 const draftInviteContact = replyInviteContactById[review.id];
                 const isDrafting = loadingId === review.id;
                 const isPublishing = publishingId === review.id;
