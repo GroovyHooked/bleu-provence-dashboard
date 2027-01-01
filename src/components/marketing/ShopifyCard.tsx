@@ -26,6 +26,7 @@ interface ShopifyCardProps {
   data?: ShopifyResponse;
   isLoading: boolean;
   compact?: boolean;
+  onOpenDetail?: () => void;
 }
 
 type StockFilter = 'low' | 'critical' | 'out' | 'selling' | 'all';
@@ -123,7 +124,12 @@ function compareByPriority(a: ShopifyLowStockProduct, b: ShopifyLowStockProduct)
   return (b.price ?? 0) - (a.price ?? 0);
 }
 
-export function ShopifyCard({ data, isLoading, compact = false }: ShopifyCardProps) {
+export function ShopifyCard({
+  data,
+  isLoading,
+  compact = false,
+  onOpenDetail,
+}: ShopifyCardProps) {
   const searchInputId = useId();
   const sortSelectId = useId();
 
@@ -249,11 +255,22 @@ export function ShopifyCard({ data, isLoading, compact = false }: ShopifyCardPro
       subtitle={data?.storeDomain ?? 'bleuprovencefinewines.com'}
       icon={<Wine className="h-4 w-4" aria-hidden="true" />}
       action={
-        data && !data.configured ? (
-          <Badge variant="amber">Mode aperçu</Badge>
-        ) : data?.configured ? (
-          <Badge variant="emerald">Connecté</Badge>
-        ) : null
+        <div className="flex items-center gap-2">
+          {compact && onOpenDetail && (
+            <button
+              type="button"
+              onClick={onOpenDetail}
+              className="rounded-lg border border-sand bg-white px-2.5 py-1 text-[11px] font-semibold text-navy transition hover:border-champagne hover:bg-champagne-soft/50 dark:border-midnight-border-strong dark:bg-midnight-elevated dark:text-champagne-light dark:hover:border-champagne/60"
+            >
+              Voir le détail →
+            </button>
+          )}
+          {data && !data.configured ? (
+            <Badge variant="amber">Mode aperçu</Badge>
+          ) : data?.configured ? (
+            <Badge variant="emerald">Connecté</Badge>
+          ) : null}
+        </div>
       }
     >
       {isLoading || !data || !summary ? (

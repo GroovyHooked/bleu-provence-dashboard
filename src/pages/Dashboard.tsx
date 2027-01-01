@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Gauge, LayoutDashboard, Megaphone, Server } from 'lucide-react';
+import { Gauge, LayoutDashboard, Megaphone, Server, Wine } from 'lucide-react';
 import { TopBar } from '../components/TopBar';
 import { GscCard } from '../components/marketing/GscCard';
 import { PressWatchCard } from '../components/marketing/PressWatchCard';
@@ -12,6 +12,7 @@ import { GithubVercelCard } from '../components/dev/GithubVercelCard';
 import { WebVitalsCard } from '../components/dev/WebVitalsCard';
 import { UptimeCard } from '../components/dev/UptimeCard';
 import { AiQuotasTab } from '../components/ai/AiQuotasTab';
+import { ShopifyTab } from '../components/shopify/ShopifyTab';
 import {
   useAiQuotas,
   useGithubVercel,
@@ -46,6 +47,7 @@ interface DashboardProps {
 const TABS: Array<{ id: DashboardTab; label: string; icon: typeof LayoutDashboard }> = [
   { id: 'morning', label: 'Vue Matinale', icon: LayoutDashboard },
   { id: 'marketing', label: 'Marketing & SEO', icon: Megaphone },
+  { id: 'shopify', label: 'Shopify · Fine Wines', icon: Wine },
   { id: 'dev', label: 'Dev & Infra', icon: Server },
   { id: 'ai', label: 'Quotas IA', icon: Gauge },
 ];
@@ -275,7 +277,12 @@ export function Dashboard({ theme, onToggleTheme, onLogout }: DashboardProps) {
             <div className="flex flex-col gap-5 lg:col-span-5">
               <ReviewsCard data={reviews.data} isLoading={reviews.isLoading} compact />
               <GithubVercelCard data={githubVercel.data} isLoading={githubVercel.isLoading} compact />
-              <ShopifyCard data={shopify.data} isLoading={shopify.isLoading} compact />
+              <ShopifyCard
+                data={shopify.data}
+                isLoading={shopify.isLoading}
+                compact
+                onOpenDetail={() => setActiveTab('shopify')}
+              />
             </div>
           </div>
         )}
@@ -303,6 +310,9 @@ export function Dashboard({ theme, onToggleTheme, onLogout }: DashboardProps) {
                   onSortChange={setReviewSort}
                   onFilterChange={setReviewFilter}
                 />
+              </div>
+
+              <div className="flex flex-col gap-4 lg:col-span-6 lg:gap-5">
                 <PressWatchCard
                   data={press.data}
                   isLoading={press.isLoading}
@@ -310,14 +320,18 @@ export function Dashboard({ theme, onToggleTheme, onLogout }: DashboardProps) {
                   isRefreshing={refreshPress.isPending}
                   onToggleBookmark={(id, bookmarked) => toggleBookmark.mutate({ id, bookmarked })}
                 />
-              </div>
-
-              <div className="flex flex-col gap-4 lg:col-span-6 lg:gap-5">
-                <ShopifyCard data={shopify.data} isLoading={shopify.isLoading} />
                 <QuickLinksCard />
               </div>
             </div>
           </div>
+        )}
+
+        {activeTab === 'shopify' && (
+          <ShopifyTab
+            data={shopify.data}
+            isLoading={shopify.isLoading}
+            theme={theme}
+          />
         )}
 
         {activeTab === 'dev' && (
