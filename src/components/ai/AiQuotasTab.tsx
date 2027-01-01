@@ -1229,67 +1229,69 @@ export function AiQuotasTab({
         </div>
       </div>
 
-      {/* 4. Clear Guide: How Gemini Quotas Work */}
+      {/* 4. Technical Reference: Gemini API Quotas */}
       <Card
-        title="Comprendre vos quotas IA en 30 secondes"
-        subtitle="Règles Google AI Studio & bonnes pratiques pour Bleu Provence"
+        title="Spécifications & gestion des quotas Gemini API"
+        subtitle="Limites d'exploitation Google AI Studio, télémétrie interne et routage recommandé"
         icon={<HelpCircle className="h-4 w-4" />}
       >
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           <div className="rounded-xl border border-sand-subtle bg-ivory-surface/70 p-3.5 dark:border-midnight-border dark:bg-midnight-elevated/50">
             <h3 className="text-xs font-bold text-navy dark:text-white">
-              Les 3 compteurs à surveiller
+              Dimensions de limitation (Rate Limits)
             </h3>
             <ul className="mt-2 space-y-1.5 text-xs text-slate-700 dark:text-slate-300">
               <li>
-                <strong>RPD (Requêtes / jour) :</strong> plafond principal en Free Tier. Remis
-                à zéro chaque jour à <strong>00h00 Pacific Time</strong> ({resetTimeCannes}{' '}
-                Cannes / {resetTimeNaples} Naples).
+                <strong>RPD</strong> (Requests Per Day) : plafond journalier par modèle en
+                Free Tier, réinitialisé à <strong>00:00 PT</strong> ({resetTimeCannes} Cannes
+                / {resetTimeNaples} Naples).
               </li>
               <li>
-                <strong>RPM (Requêtes / min) :</strong> évite d&apos;enchaîner trop de clics
-                simultanés sur un même modèle.
+                <strong>RPM</strong> (Requests Per Minute) : fenêtre glissante régulant les
+                rafales d&apos;appels concurrents sur un même endpoint.
               </li>
               <li>
-                <strong>TPM (Tokens entrée / min) :</strong> volume de texte envoyé par minute
-                (rarement atteint pour des avis ou posts).
+                <strong>TPM</strong> (Tokens Per Minute) : débit maximal de tokens
+                d&apos;entrée par minute ; rarement limitant sur les charges courtes (avis,
+                posts, synthèses).
               </li>
             </ul>
           </div>
 
           <div className="rounded-xl border border-sand-subtle bg-ivory-surface/70 p-3.5 dark:border-midnight-border dark:bg-midnight-elevated/50">
             <h3 className="text-xs font-bold text-navy dark:text-white">
-              Comment sont mesurées ces jauges ?
+              Méthode de comptabilisation
             </h3>
             <p className="mt-2 text-xs leading-relaxed text-slate-700 dark:text-slate-300">
-              L&apos;API Google Gemini ne renvoie pas de compteur « quota restant » dans ses
-              réponses. Le Command Center comptabilise automatiquement{' '}
-              <strong>chaque appel et chaque token réel</strong> retourné par Google
-              (<code className="font-mono">usageMetadata</code>) dans Upstash Redis, et
-              détecte immédiatement toute erreur <strong>429</strong>. Cliquez sur{' '}
-              <strong>Calibrer les plafonds</strong> pour aligner les limites sur celles
-              affichées dans votre console AI Studio.
+              L&apos;API Gemini n&apos;expose pas de solde restant dans ses en-têtes ou
+              réponses. Le Command Center agrège côté serveur chaque appel et les volumes
+              exacts retournés via <code className="font-mono">usageMetadata</code> dans
+              Upstash Redis, et journalise toute réponse <strong>HTTP 429</strong> (
+              <code className="font-mono">RESOURCE_EXHAUSTED</code>). Utilisez{' '}
+              <strong>Calibrer les plafonds</strong> pour aligner ces seuils sur votre
+              console Google AI Studio.
             </p>
           </div>
 
           <div className="rounded-xl border border-sand-subtle bg-ivory-surface/70 p-3.5 dark:border-midnight-border dark:bg-midnight-elevated/50">
             <h3 className="text-xs font-bold text-navy dark:text-white">
-              Quelle stratégie par usage ?
+              Stratégie d&apos;allocation par modèle
             </h3>
             <ul className="mt-2 space-y-1.5 text-xs text-slate-700 dark:text-slate-300">
               <li>
-                <strong>Avis sensibles (≤ 3★) :</strong> privilégiez{' '}
-                <strong>Gemini Helium</strong> ou <strong>4 Hydrogen</strong> (style le plus
-                fin).
+                <strong>Rédaction sensible (≤ 3★) :</strong> <strong>Gemini Helium</strong>{' '}
+                ou <strong>4 Hydrogen</strong> pour une précision et une nuance optimales sur
+                les cas à fort enjeu.
               </li>
               <li>
-                <strong>Posts RS &amp; Newsletter :</strong> <strong>Gemini 3.8 Flash</strong>{' '}
-                offre un excellent équilibre structure JSON / quota.
+                <strong>Réseaux sociaux &amp; Newsletter :</strong>{' '}
+                <strong>Gemini 3.8 Flash</strong> pour le meilleur compromis conformité JSON
+                / consommation de quota.
               </li>
               <li>
-                <strong>Gros volumes &amp; Veille quotidienne :</strong>{' '}
-                <strong>3.5 Flash-Lite</strong> ou <strong>Flash-Lite Latest</strong> disposent
-                des plafonds Free Tier les plus larges.
+                <strong>Traitement en volume &amp; Veille :</strong>{' '}
+                <strong>3.5 Flash-Lite</strong> ou <strong>Flash-Lite Latest</strong>, qui
+                offrent les enveloppes RPD/RPM les plus élevées en Free Tier.
               </li>
             </ul>
           </div>
