@@ -1,12 +1,16 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { requireAuth } from './_lib/auth.js';
 import {
+  buildCcEditUrl,
   createCcHtmlDraftCampaign,
   fetchConstantContactSummary,
   sendCcTestEmail,
+  updateCcHtmlDraftActivity,
 } from './_lib/constant-contact.js';
 
 interface CreateDraftBody {
+  campaignId?: string;
+  campaignActivityId?: string;
   name?: string;
   subject?: string;
   preheader?: string;
@@ -18,6 +22,9 @@ interface CreateDraftBody {
 
 interface TestSendBody {
   campaignActivityId?: string;
+  subject?: string;
+  preheader?: string;
+  htmlContent?: string;
   recipients?: string[];
   personalMessage?: string;
 }
@@ -54,6 +61,24 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           error: 'Objet et contenu HTML requis pour créer un brouillon.',
         });
       }
+      if (body.campaignActivityId?.trim() && body.campaignId?.trim()) {
+        await updateCcHtmlDraftActivity({
+          campaignActivityId: body.campaignActivityId.trim(),
+          subject: body.subject.trim(),
+          preheader: body.preheader?.trim(),
+          htmlContent: body.htmlContent,
+          fromName: body.fromName,
+          fromEmail: body.fromEmail,
+          replyToEmail: body.replyToEmail,
+        });
+        return res.status(200).json({
+          ok: true,
+          campaignId: body.campaignId.trim(),
+          campaignActivityId: body.campaignActivityId.trim(),
+          name: body.name?.trim() || body.subject.trim(),
+          editUrl: buildCcEditUrl(body.campaignId.trim()),
+        });
+      }
       const draft = await createCcHtmlDraftCampaign({
         name: body.name?.trim() || body.subject.trim(),
         subject: body.subject.trim(),
@@ -77,13 +102,19 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method === 'PUT') {
     try {
       const body = parseBody<TestSendBody>(req);
-      if (!body.campaignActivityId?.trim() || !Array.isArray(body.recipients)) {
+      const hasActivity = Boolean(body.campaignActivityId?.trim());
+      const hasRawContent = Boolean(body.subject?.trim() && body.htmlContent?.trim());
+      if (!Array.isArray(body.recipients) || (!hasActivity && !hasRawContent)) {
         return res.status(400).json({
-          error: 'Identifiant d’activité et destinataire(s) requis pour l’envoi test.',
+          error:
+            'Destinataire(s) et brouillon (ou objet + contenu HTML) requis pour l’envoi test.',
         });
       }
       const result = await sendCcTestEmail({
-        campaignActivityId: body.campaignActivityId.trim(),
+        campaignActivityId: body.campaignActivityId?.trim() || undefined,
+        subject: body.subject?.trim() || undefined,
+        preheader: body.preheader?.trim() || undefined,
+        htmlContent: body.htmlContent,
         recipients: body.recipients,
         personalMessage: body.personalMessage,
       });

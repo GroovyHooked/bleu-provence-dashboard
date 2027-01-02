@@ -18,7 +18,9 @@ const CC_SCOPES = 'contact_data campaign_data offline_access';
 
 export const CC_TOKENS_CACHE_KEY = 'bp:cc:tokens:v1';
 export const CC_SUMMARY_CACHE_KEY = 'bp:cc:summary:v1';
+export const CC_TEST_SANDBOX_CACHE_KEY = 'bp:cc:test_sandbox:v1';
 export const CC_OAUTH_STATE_PREFIX = 'bp:cc:oauth_state:';
+const CC_TEST_SANDBOX_NAME = '[Bleu Provence Studio] Aperçu Test';
 const CC_SUMMARY_TTL_SECONDS = 60 * 5; // 5 min
 const CC_TOKEN_REFRESH_BUFFER_MS = 2 * 60 * 1000; // 2 min avant expiration
 
@@ -515,6 +517,7 @@ export async function fetchConstantContactSummary(
 
     const drafts: ConstantContactCampaignSummary[] = (campaignsRes.campaigns ?? [])
       .map((c) => {
+        if (c.name === CC_TEST_SANDBOX_NAME) return null;
         const status = normalizeCampaignStatus(c.current_status ?? '');
         if (status !== 'draft' && status !== 'scheduled') return null;
         const primaryActivity = (c.campaign_activities ?? []).find(
@@ -619,6 +622,60 @@ export async function fetchConstantContactSummary(
   }
 }
 
+function prepareCcHtmlContent(htmlContent: string): string {
+  const trimmed = htmlContent.trim();
+  if (trimmed.includes('[[trackingImage]]')) return trimmed;
+  if (/<body\b[^>]*>/i.test(trimmed)) {
+    return trimmed.replace(/<body\b[^>]*>/i, (match) => `${match}\n  [[trackingImage]]`);
+  }
+  return `[[trackingImage]]\n${trimmed}`;
+}
+
+async function resolveSenderDetails(params: {
+  fromName?: string;
+  fromEmail?: string;
+  replyToEmail?: string;
+}): Promise<{ fromName: string; fromEmail: string; replyToEmail: string }> {
+  const config = getConstantContactConfig();
+  const fromEmail = params.fromEmail?.trim() || (await resolveDefaultFromEmail());
+  if (!fromEmail) {
+    throw new Error(
+      'Aucune adresse expéditrice vérifiée trouvée. Définissez CC_FROM_EMAIL dans Vercel.'
+    );
+  }
+  const fromName = params.fromName?.trim() || config.fromName || 'Bleu Provence';
+  const replyToEmail = params.replyToEmail?.trim() || config.replyToEmail || fromEmail;
+  return { fromName, fromEmail, replyToEmail };
+}
+
+export async function updateCcHtmlDraftActivity(params: {
+  campaignActivityId: string;
+  subject: string;
+  preheader?: string;
+  htmlContent: string;
+  fromName?: string;
+  fromEmail?: string;
+  replyToEmail?: string;
+}): Promise<void> {
+  const sender = await resolveSenderDetails(params);
+
+  await ccFetch<unknown>(
+    `/emails/activities/${encodeURIComponent(params.campaignActivityId)}`,
+    {
+      method: 'PUT',
+      body: JSON.stringify({
+        format_type: 5,
+        from_name: sender.fromName,
+        from_email: sender.fromEmail,
+        reply_to_email: sender.replyToEmail,
+        subject: params.subject.slice(0, 200),
+        ...(params.preheader ? { preheader: params.preheader.slice(0, 200) } : {}),
+        html_content: prepareCcHtmlContent(params.htmlContent),
+      }),
+    }
+  );
+}
+
 export async function createCcHtmlDraftCampaign(params: {
   name: string;
   subject: string;
@@ -627,17 +684,9 @@ export async function createCcHtmlDraftCampaign(params: {
   fromName?: string;
   fromEmail?: string;
   replyToEmail?: string;
+  invalidateCache?: boolean;
 }): Promise<CreateCcDraftResponse> {
-  const config = getConstantContactConfig();
-  const resolvedFromEmail = params.fromEmail?.trim() || (await resolveDefaultFromEmail());
-  if (!resolvedFromEmail) {
-    throw new Error(
-      'Aucune adresse expéditrice vérifiée trouvée. Définissez CC_FROM_EMAIL dans Vercel.'
-    );
-  }
-
-  const resolvedFromName = params.fromName?.trim() || config.fromName || 'Bleu Provence';
-  const resolvedReplyTo = params.replyToEmail?.trim() || config.replyToEmail || resolvedFromEmail;
+  const sender = await resolveSenderDetails(params);
 
   const created = await ccFetch<{
     campaign_id: string;
@@ -653,12 +702,12 @@ export async function createCcHtmlDraftCampaign(params: {
       email_campaign_activities: [
         {
           format_type: 5,
-          from_name: resolvedFromName,
-          from_email: resolvedFromEmail,
-          reply_to_email: resolvedReplyTo,
+          from_name: sender.fromName,
+          from_email: sender.fromEmail,
+          reply_to_email: sender.replyToEmail,
           subject: params.subject.slice(0, 200),
           ...(params.preheader ? { preheader: params.preheader.slice(0, 200) } : {}),
-          html_content: params.htmlContent,
+          html_content: prepareCcHtmlContent(params.htmlContent),
         },
       ],
     }),
@@ -671,8 +720,10 @@ export async function createCcHtmlDraftCampaign(params: {
     throw new Error('Brouillon créé, mais identifiant d’activité principal introuvable.');
   }
 
-  // Invalide le cache pour que le nouveau brouillon apparaisse immédiatement
-  await cacheSet(CC_SUMMARY_CACHE_KEY, null, 1);
+  if (params.invalidateCache !== false) {
+    // Invalide le cache pour que le nouveau brouillon apparaisse immédiatement
+    await cacheSet(CC_SUMMARY_CACHE_KEY, null, 1);
+  }
 
   return {
     ok: true,
@@ -683,8 +734,80 @@ export async function createCcHtmlDraftCampaign(params: {
   };
 }
 
-export async function sendCcTestEmail(params: {
+interface StoredTestSandbox {
+  campaignId: string;
   campaignActivityId: string;
+}
+
+async function getOrCreateTestSandboxActivity(params: {
+  subject: string;
+  preheader?: string;
+  htmlContent: string;
+}): Promise<string> {
+  const cached = await cacheGet<StoredTestSandbox>(CC_TEST_SANDBOX_CACHE_KEY);
+  if (cached.data?.campaignActivityId) {
+    try {
+      await updateCcHtmlDraftActivity({
+        campaignActivityId: cached.data.campaignActivityId,
+        subject: params.subject,
+        preheader: params.preheader,
+        htmlContent: params.htmlContent,
+      });
+      return cached.data.campaignActivityId;
+    } catch {
+      // Sandbox supprimée côté Constant Contact : on la recrée ci-dessous
+    }
+  }
+
+  // Recherche une éventuelle sandbox existante pour éviter de créer des doublons
+  try {
+    const existing = await ccFetch<CcCampaignsApiResponse>('/emails?limit=50');
+    const found = (existing.campaigns ?? []).find(
+      (c) =>
+        c.name === CC_TEST_SANDBOX_NAME &&
+        normalizeCampaignStatus(c.current_status ?? '') === 'draft'
+    );
+    const activityId = found?.campaign_activities?.find(
+      (a) => a.role === 'primary_email'
+    )?.campaign_activity_id;
+    if (found && activityId) {
+      await updateCcHtmlDraftActivity({
+        campaignActivityId: activityId,
+        subject: params.subject,
+        preheader: params.preheader,
+        htmlContent: params.htmlContent,
+      });
+      await cacheSet(CC_TEST_SANDBOX_CACHE_KEY, {
+        campaignId: found.campaign_id,
+        campaignActivityId: activityId,
+      });
+      return activityId;
+    }
+  } catch {
+    // Fallback : création directe
+  }
+
+  const created = await createCcHtmlDraftCampaign({
+    name: CC_TEST_SANDBOX_NAME,
+    subject: params.subject,
+    preheader: params.preheader,
+    htmlContent: params.htmlContent,
+    invalidateCache: false,
+  });
+
+  await cacheSet(CC_TEST_SANDBOX_CACHE_KEY, {
+    campaignId: created.campaignId,
+    campaignActivityId: created.campaignActivityId,
+  });
+
+  return created.campaignActivityId;
+}
+
+export async function sendCcTestEmail(params: {
+  campaignActivityId?: string;
+  subject?: string;
+  preheader?: string;
+  htmlContent?: string;
   recipients: string[];
   personalMessage?: string;
 }): Promise<SendCcTestResponse> {
@@ -697,8 +820,33 @@ export async function sendCcTestEmail(params: {
     throw new Error('Veuillez indiquer au moins une adresse email valide.');
   }
 
+  let targetActivityId = params.campaignActivityId?.trim() || '';
+
+  if (targetActivityId) {
+    // Si un contenu à jour est fourni, synchronise le brouillon avant l'envoi test
+    if (params.subject?.trim() && params.htmlContent?.trim()) {
+      await updateCcHtmlDraftActivity({
+        campaignActivityId: targetActivityId,
+        subject: params.subject.trim(),
+        preheader: params.preheader?.trim(),
+        htmlContent: params.htmlContent,
+      });
+    }
+  } else {
+    if (!params.subject?.trim() || !params.htmlContent?.trim()) {
+      throw new Error(
+        'Objet et contenu HTML requis pour envoyer un email de test sans brouillon enregistré.'
+      );
+    }
+    targetActivityId = await getOrCreateTestSandboxActivity({
+      subject: params.subject.trim(),
+      preheader: params.preheader?.trim(),
+      htmlContent: params.htmlContent,
+    });
+  }
+
   await ccFetch<unknown>(
-    `/emails/activities/${encodeURIComponent(params.campaignActivityId)}/tests`,
+    `/emails/activities/${encodeURIComponent(targetActivityId)}/tests`,
     {
       method: 'POST',
       body: JSON.stringify({
@@ -712,7 +860,7 @@ export async function sendCcTestEmail(params: {
 
   return {
     ok: true,
-    campaignActivityId: params.campaignActivityId,
+    campaignActivityId: targetActivityId,
     recipients: cleanRecipients,
   };
 }

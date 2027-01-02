@@ -308,6 +308,8 @@ export function useCreateCcDraft() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (payload: {
+      campaignId?: string;
+      campaignActivityId?: string;
       name: string;
       subject: string;
       preheader?: string;
@@ -326,7 +328,10 @@ export function useCreateCcDraft() {
 export function useSendCcTestEmail() {
   return useMutation({
     mutationFn: (payload: {
-      campaignActivityId: string;
+      campaignActivityId?: string;
+      subject?: string;
+      preheader?: string;
+      htmlContent?: string;
       recipients: string[];
       personalMessage?: string;
     }) =>

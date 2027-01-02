@@ -1,4 +1,4 @@
-import { useId, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useState } from 'react';
 import {
   Award,
   CalendarDays,
@@ -187,9 +187,18 @@ export function NewsletterComposer({ ccConnected, defaultFromEmail }: Newsletter
   // Export & CC state
   const [copiedHtml, setCopiedHtml] = useState(false);
   const [savedCcDraft, setSavedCcDraft] = useState<CreateCcDraftResponse | null>(null);
+  const [lastSavedHtml, setLastSavedHtml] = useState<string | null>(null);
   const [testEmail, setTestEmail] = useState(defaultFromEmail ?? '');
   const [testPersonalMessage, setTestPersonalMessage] = useState('');
-  const [testSentOk, setTestSentOk] = useState(false);
+  const [testSentInfo, setTestSentInfo] = useState<{ recipients: string[]; at: string } | null>(
+    null
+  );
+
+  useEffect(() => {
+    if (defaultFromEmail && !testEmail) {
+      setTestEmail(defaultFromEmail);
+    }
+  }, [defaultFromEmail, testEmail]);
 
   const generateDraft = useGenerateNewsletterDraft();
   const createCcDraft = useCreateCcDraft();
@@ -262,7 +271,8 @@ export function NewsletterComposer({ ccConnected, defaultFromEmail }: Newsletter
 
   const handleGenerate = async () => {
     setSavedCcDraft(null);
-    setTestSentOk(false);
+    setLastSavedHtml(null);
+    setTestSentInfo(null);
     const result = await generateDraft.mutateAsync({
       contentType,
       url: url.trim() || undefined,
@@ -277,7 +287,8 @@ export function NewsletterComposer({ ccConnected, defaultFromEmail }: Newsletter
 
   const handleStartManualDraft = () => {
     setSavedCcDraft(null);
-    setTestSentOk(false);
+    setLastSavedHtml(null);
+    setTestSentInfo(null);
     setHasDraft(true);
     setDraftMeta({
       model: 'Édition manuelle',
@@ -310,7 +321,8 @@ export function NewsletterComposer({ ccConnected, defaultFromEmail }: Newsletter
     setHasDraft(false);
     setDraftMeta(null);
     setSavedCcDraft(null);
-    setTestSentOk(false);
+    setLastSavedHtml(null);
+    setTestSentInfo(null);
     setEditorTab('brief');
     setPreviewMode('desktop');
   };
@@ -342,25 +354,44 @@ export function NewsletterComposer({ ccConnected, defaultFromEmail }: Newsletter
 
   const handleSaveToCc = async () => {
     if (!hasDraft || !liveHtml) return;
-    setTestSentOk(false);
-    const created = await createCcDraft.mutateAsync({
+    const saved = await createCcDraft.mutateAsync({
+      campaignId: savedCcDraft?.campaignId,
+      campaignActivityId: savedCcDraft?.campaignActivityId,
       name: (campaignName.trim() || `${activeType.label} — ${headline}`).slice(0, 80),
       subject: subject.trim() || headline.slice(0, 60),
       preheader: preheader.trim() || undefined,
       htmlContent: liveHtml,
     });
-    setSavedCcDraft(created);
+    setSavedCcDraft(saved);
+    setLastSavedHtml(liveHtml);
   };
 
   const handleSendTest = async () => {
-    if (!savedCcDraft || !testEmail.trim()) return;
-    setTestSentOk(false);
-    await sendTestEmail.mutateAsync({
-      campaignActivityId: savedCcDraft.campaignActivityId,
-      recipients: [testEmail.trim()],
+    if (!hasDraft || !liveHtml || !testEmail.trim()) return;
+    setTestSentInfo(null);
+    const recipients = testEmail
+      .split(/[,;\s]+/)
+      .map((item) => item.trim())
+      .filter(Boolean)
+      .slice(0, 5);
+    if (recipients.length === 0) return;
+
+    const result = await sendTestEmail.mutateAsync({
+      campaignActivityId: savedCcDraft?.campaignActivityId,
+      subject: subject.trim() || headline.slice(0, 60) || 'Bleu Provence Newsletter',
+      preheader: preheader.trim() || undefined,
+      htmlContent: liveHtml,
+      recipients,
       personalMessage: testPersonalMessage.trim() || undefined,
     });
-    setTestSentOk(true);
+    if (savedCcDraft) {
+      setLastSavedHtml(liveHtml);
+    }
+    const nowTime = new Intl.DateTimeFormat('fr-FR', {
+      hour: '2-digit',
+      minute: '2-digit',
+    }).format(new Date());
+    setTestSentInfo({ recipients: result.recipients, at: nowTime });
   };
 
   const updateParagraph = (index: number, value: string) => {
@@ -1028,15 +1059,117 @@ export function NewsletterComposer({ ccConnected, defaultFromEmail }: Newsletter
           )}
         </div>
 
-        {/* Bottom Action Footer: Save to Constant Contact + Send Test */}
+        {/* Bottom Action Footer: Send Test (available before saving) + Save to Constant Contact */}
         {hasDraft && (
           <div className="space-y-3 border-t border-sand-subtle bg-ivory-surface/50 px-4 py-3.5 dark:border-midnight-border dark:bg-midnight-elevated/40">
+            {/* Step A: Send Test Email (works before AND after saving a draft) */}
+            <div className="space-y-2 rounded-xl border border-sand bg-white p-3 dark:border-midnight-border dark:bg-midnight-card">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-navy dark:text-white">
+                  <Send
+                    className="h-3.5 w-3.5 text-champagne-dark dark:text-champagne-light"
+                    aria-hidden="true"
+                  />
+                  Envoyer un email de test
+                </span>
+                <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                  {savedCcDraft
+                    ? 'Synchronise puis envoie le brouillon actuel'
+                    : 'Disponible avant d’enregistrer le brouillon'}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-12">
+                <div className="sm:col-span-5">
+                  <label htmlFor={testEmailInputId} className="sr-only">
+                    Adresse(s) email de test
+                  </label>
+                  <input
+                    id={testEmailInputId}
+                    type="text"
+                    value={testEmail}
+                    onChange={(e) => {
+                      setTestEmail(e.target.value);
+                      setTestSentInfo(null);
+                    }}
+                    placeholder="votre@email.com (jusqu’à 5, séparés par virgule)"
+                    className="w-full rounded-lg border border-sand bg-ivory-surface/50 px-2.5 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus-visible:border-navy focus-visible:bg-white focus-visible:outline-none dark:border-midnight-border-strong dark:bg-midnight-elevated dark:text-white"
+                  />
+                </div>
+                <div className="sm:col-span-4">
+                  <input
+                    type="text"
+                    value={testPersonalMessage}
+                    onChange={(e) => setTestPersonalMessage(e.target.value)}
+                    placeholder="Note de test (optionnel)"
+                    className="w-full rounded-lg border border-sand bg-ivory-surface/50 px-2.5 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus-visible:border-navy focus-visible:bg-white focus-visible:outline-none dark:border-midnight-border-strong dark:bg-midnight-elevated dark:text-white"
+                  />
+                </div>
+                <div className="sm:col-span-3">
+                  <button
+                    type="button"
+                    onClick={() => void handleSendTest()}
+                    disabled={!ccConnected || sendTestEmail.isPending || !testEmail.trim()}
+                    title={
+                      ccConnected
+                        ? 'Envoyer un aperçu par email via Constant Contact'
+                        : 'Connectez Constant Contact en haut de page'
+                    }
+                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {sendTestEmail.isPending ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                    ) : (
+                      <Send className="h-3.5 w-3.5" aria-hidden="true" />
+                    )}
+                    Tester
+                  </button>
+                </div>
+              </div>
+
+              {testSentInfo && (
+                <p className="text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
+                  ✓ Test envoyé à {testSentInfo.recipients.join(', ')} à {testSentInfo.at} (vérifiez
+                  aussi Spam / Promotions si besoin).
+                </p>
+              )}
+              {sendTestEmail.isError && (
+                <p className="text-[11px] text-rose-700 dark:text-rose-300">
+                  {sendTestEmail.error instanceof Error
+                    ? sendTestEmail.error.message
+                    : 'Erreur lors de l’envoi du test.'}
+                </p>
+              )}
+            </div>
+
+            {/* Step B: Save / Update Official Draft in Constant Contact */}
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-[11px] text-slate-600 dark:text-slate-300">
-                {ccConnected
-                  ? 'Prêt à enregistrer comme brouillon dans Constant Contact.'
-                  : 'Connectez Constant Contact en haut de page pour enregistrer directement en brouillon.'}
-              </p>
+              <div className="text-[11px] text-slate-600 dark:text-slate-300">
+                {!ccConnected ? (
+                  'Connectez Constant Contact en haut de page pour enregistrer et tester.'
+                ) : savedCcDraft ? (
+                  <span className="inline-flex flex-wrap items-center gap-2 font-medium text-emerald-700 dark:text-emerald-300">
+                    <span>
+                      ✓ Brouillon enregistré
+                      {lastSavedHtml && lastSavedHtml !== liveHtml
+                        ? ' (modifications non sauvegardées)'
+                        : ''}
+                    </span>
+                    <a
+                      href={savedCcDraft.editUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 font-semibold text-navy underline underline-offset-2 dark:text-champagne-light"
+                    >
+                      Ouvrir dans Constant Contact
+                      <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                    </a>
+                  </span>
+                ) : (
+                  'Satisfait du test ? Enregistrez le brouillon officiel dans Constant Contact.'
+                )}
+              </div>
+
               <button
                 type="button"
                 onClick={() => void handleSaveToCc()}
@@ -1048,7 +1181,7 @@ export function NewsletterComposer({ ccConnected, defaultFromEmail }: Newsletter
                 ) : (
                   <FilePlus2 className="h-3.5 w-3.5" aria-hidden="true" />
                 )}
-                Enregistrer en brouillon CC
+                {savedCcDraft ? 'Mettre à jour le brouillon CC' : 'Enregistrer en brouillon CC'}
               </button>
             </div>
 
@@ -1058,78 +1191,6 @@ export function NewsletterComposer({ ccConnected, defaultFromEmail }: Newsletter
                   ? createCcDraft.error.message
                   : 'Erreur lors de la création du brouillon.'}
               </p>
-            )}
-
-            {savedCcDraft && (
-              <div className="space-y-2.5 rounded-xl border border-emerald-300 bg-emerald-50/90 p-3 text-xs text-emerald-950 dark:border-emerald-800/70 dark:bg-emerald-950/45 dark:text-emerald-100">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-semibold">
-                    ✓ Brouillon enregistré dans Constant Contact
-                  </span>
-                  <a
-                    href={savedCcDraft.editUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 font-semibold underline underline-offset-2"
-                  >
-                    Ouvrir dans Constant Contact
-                    <ExternalLink className="h-3 w-3" aria-hidden="true" />
-                  </a>
-                </div>
-
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-12">
-                  <div className="sm:col-span-5">
-                    <label htmlFor={testEmailInputId} className="sr-only">
-                      Email de test
-                    </label>
-                    <input
-                      id={testEmailInputId}
-                      type="email"
-                      value={testEmail}
-                      onChange={(e) => setTestEmail(e.target.value)}
-                      placeholder="votre@email.com"
-                      className="w-full rounded-lg border border-emerald-300 bg-white px-2.5 py-1.5 text-[11px] text-slate-900 dark:border-emerald-800 dark:bg-midnight-card dark:text-white"
-                    />
-                  </div>
-                  <div className="sm:col-span-4">
-                    <input
-                      type="text"
-                      value={testPersonalMessage}
-                      onChange={(e) => setTestPersonalMessage(e.target.value)}
-                      placeholder="Note de test (optionnel)"
-                      className="w-full rounded-lg border border-emerald-300 bg-white px-2.5 py-1.5 text-[11px] text-slate-900 dark:border-emerald-800 dark:bg-midnight-card dark:text-white"
-                    />
-                  </div>
-                  <div className="sm:col-span-3">
-                    <button
-                      type="button"
-                      onClick={() => void handleSendTest()}
-                      disabled={sendTestEmail.isPending || !testEmail.trim()}
-                      className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-emerald-700 px-3 py-1.5 text-[11px] font-semibold text-white transition hover:bg-emerald-800 disabled:opacity-50"
-                    >
-                      {sendTestEmail.isPending ? (
-                        <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                      ) : (
-                        <Send className="h-3.5 w-3.5" aria-hidden="true" />
-                      )}
-                      Tester
-                    </button>
-                  </div>
-                </div>
-
-                {testSentOk && (
-                  <p className="text-[11px] font-medium">
-                    Email de test envoyé à {testEmail}.
-                  </p>
-                )}
-                {sendTestEmail.isError && (
-                  <p className="text-[11px] text-rose-700 dark:text-rose-300">
-                    {sendTestEmail.error instanceof Error
-                      ? sendTestEmail.error.message
-                      : 'Erreur lors de l’envoi du test.'}
-                  </p>
-                )}
-              </div>
             )}
           </div>
         )}
