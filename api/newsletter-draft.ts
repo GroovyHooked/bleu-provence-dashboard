@@ -23,22 +23,54 @@ interface NewsletterDraftBody {
   model?: GeminiModelId;
 }
 
-const CONTENT_TYPE_LABELS: Record<NewsletterContentType, { eyebrow: string; desc: string }> = {
+const CONTENT_TYPE_LABELS: Record<
+  NewsletterContentType,
+  { eyebrow: string; desc: string; defaultCta: string }
+> = {
   article: {
     eyebrow: 'Journal & Stories',
     desc: 'an editorial article posted on Bleu Provence’s website',
+    defaultCta: 'Read the Story',
   },
   event: {
     eyebrow: 'Upcoming Event',
     desc: 'a special dinner, tasting, or event at Bleu Provence',
+    defaultCta: 'View Event Details',
   },
   recipe: {
     eyebrow: 'From Chef’s Kitchen',
     desc: 'a Provençal recipe shared on Bleu Provence’s website',
+    defaultCta: 'Get the Recipe',
   },
   press: {
     eyebrow: 'In the Press',
     desc: 'a press feature mentioning Bleu Provence',
+    defaultCta: 'Read the Feature',
+  },
+  chef_special: {
+    eyebrow: 'Chef’s Special',
+    desc: 'a seasonal Chef’s Special or limited-time culinary creation at Bleu Provence',
+    defaultCta: 'View the Menu & Reserve',
+  },
+  wine_tasting: {
+    eyebrow: 'Wine Tasting',
+    desc: 'a curated wine tasting or cellar experience hosted by Bleu Provence’s Wine Spectator Grand Award wine cellar',
+    defaultCta: 'Reserve Your Tasting',
+  },
+  music_event: {
+    eyebrow: 'Live Music',
+    desc: 'a live musical evening or concert night at Bleu Provence in Crayton Cove',
+    defaultCta: 'Reserve Your Table',
+  },
+  holiday_event: {
+    eyebrow: 'Holiday Celebration',
+    desc: 'a special holiday dining celebration (such as Thanksgiving, Christmas, New Year’s Eve, Valentine’s Day, or Mother’s Day) at Bleu Provence',
+    defaultCta: 'Reserve for the Celebration',
+  },
+  misc: {
+    eyebrow: 'From Bleu Provence',
+    desc: 'a general announcement, update, or seasonal highlight from Bleu Provence',
+    defaultCta: 'Discover More',
   },
 };
 
@@ -145,13 +177,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       Array.isArray(parsed.bodyParagraphs) && parsed.bodyParagraphs.length > 0
         ? parsed.bodyParagraphs.filter((p) => typeof p === 'string' && p.trim().length > 0)
         : [resolvedSummary || 'Discover the latest from Bleu Provence in Naples, Florida.'];
-    const ctaLabel =
-      parsed.ctaLabel?.trim() ||
-      (contentType === 'event'
-        ? 'View Event Details'
-        : contentType === 'recipe'
-          ? 'Get the Recipe'
-          : 'Read the Story');
+    const ctaLabel = parsed.ctaLabel?.trim() || typeMeta.defaultCta;
 
     const assetBaseUrl = process.env.NEWSLETTER_ASSET_BASE_URL?.trim() || null;
 

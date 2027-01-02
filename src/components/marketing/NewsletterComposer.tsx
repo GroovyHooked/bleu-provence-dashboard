@@ -46,6 +46,31 @@ const CONTENT_TYPES: Array<{ id: NewsletterContentType; label: string; placehold
     label: 'Recette',
     placeholder: 'https://www.bleuprovencenaples.com/recipes/...',
   },
+  {
+    id: 'chef_special',
+    label: 'Chef Special',
+    placeholder: 'https://www.bleuprovencenaples.com/menu',
+  },
+  {
+    id: 'wine_tasting',
+    label: 'Wine Tasting',
+    placeholder: 'https://www.bleuprovencenaples.com/events/...',
+  },
+  {
+    id: 'music_event',
+    label: 'Événement musical',
+    placeholder: 'https://www.bleuprovencenaples.com/events/...',
+  },
+  {
+    id: 'holiday_event',
+    label: 'Fêtes & Holidays',
+    placeholder: 'https://www.bleuprovencenaples.com/events/...',
+  },
+  {
+    id: 'misc',
+    label: 'Divers',
+    placeholder: 'https://www.bleuprovencenaples.com/...',
+  },
 ];
 
 export function NewsletterComposer({ ccConnected, defaultFromEmail }: NewsletterComposerProps) {
@@ -229,7 +254,10 @@ export function NewsletterComposer({ ccConnected, defaultFromEmail }: Newsletter
               value={eventDate}
               onChange={(e) => setEventDate(e.target.value)}
               placeholder={
-                contentType === 'event'
+                contentType === 'event' ||
+                contentType === 'wine_tasting' ||
+                contentType === 'music_event' ||
+                contentType === 'holiday_event'
                   ? 'Date de l’événement (ex. Jan 24 · 6:30 PM)'
                   : 'Date / mention courte (optionnel)'
               }

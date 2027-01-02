@@ -595,7 +595,16 @@ export interface ConstantContactResponse {
   error?: string;
 }
 
-export type NewsletterContentType = 'article' | 'event' | 'recipe' | 'press';
+export type NewsletterContentType =
+  | 'article'
+  | 'event'
+  | 'recipe'
+  | 'press'
+  | 'chef_special'
+  | 'wine_tasting'
+  | 'music_event'
+  | 'holiday_event'
+  | 'misc';
 
 export interface ScrapedSiteContent {
   url: string;
