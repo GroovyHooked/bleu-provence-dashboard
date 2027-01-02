@@ -181,6 +181,21 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const ctaLabel = parsed.ctaLabel?.trim() || typeMeta.defaultCta;
 
     const assetBaseUrl = process.env.NEWSLETTER_ASSET_BASE_URL?.trim() || null;
+    const rawHost =
+      (Array.isArray(req.headers['x-forwarded-host'])
+        ? req.headers['x-forwarded-host'][0]
+        : req.headers['x-forwarded-host']) ||
+      req.headers.host ||
+      process.env.VERCEL_PROJECT_PRODUCTION_URL ||
+      process.env.VERCEL_URL ||
+      '';
+    const cleanHost = rawHost.trim().replace(/^https?:\/\//, '').replace(/\/+$/, '');
+    const proto = cleanHost.startsWith('localhost') || cleanHost.startsWith('127.0.0.1') ? 'http' : 'https';
+    const logoUrl = assetBaseUrl
+      ? `${assetBaseUrl.replace(/\/+$/, '')}/bleu-provence-logo.png`
+      : cleanHost
+        ? `${proto}://${cleanHost}/newsletter/bleu-provence-logo.png`
+        : null;
 
     const html = renderBleuProvenceNewsletterHtml({
       contentType,
@@ -193,6 +208,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       imageUrl: resolvedImage,
       eventDate: resolvedEventDate,
       assetBaseUrl,
+      logoUrl,
     });
 
     const payload: NewsletterDraftResponse = {

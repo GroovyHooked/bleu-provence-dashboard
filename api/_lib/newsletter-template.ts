@@ -12,6 +12,7 @@ export interface NewsletterTemplateInput {
   imageUrl?: string | null;
   eventDate?: string | null;
   assetBaseUrl?: string | null;
+  logoUrl?: string | null;
 }
 
 const DEFAULT_SITE_URL = 'https://www.bleuprovencenaples.com';
@@ -260,6 +261,24 @@ const RECURRING_IMAGE_URLS = {
   const resolveAssetUrl = (key: keyof typeof RECURRING_IMAGE_URLS, fallbackFile: string) =>
     escapeHtml(customBase ? `${customBase}/${fallbackFile}` : RECURRING_IMAGE_URLS[key]);
 
+  const vercelOrigin = (
+    process.env.VERCEL_PROJECT_PRODUCTION_URL ||
+    process.env.VERCEL_URL ||
+    ''
+  )
+    .trim()
+    .replace(/^https?:\/\//, '')
+    .replace(/\/+$/, '');
+  const resolvedLogoUrl = escapeHtml(
+    input.logoUrl
+      ? sanitizeHttpUrl(input.logoUrl, '')
+      : customBase
+        ? `${customBase}/bleu-provence-logo.png`
+        : vercelOrigin
+          ? `https://${vercelOrigin}/newsletter/bleu-provence-logo.png`
+          : '/newsletter/bleu-provence-logo.png'
+  );
+
   const renderFeatureRow = (opts: {
     imageSrc: string;
     imageAlt: string;
@@ -440,6 +459,9 @@ const RECURRING_IMAGE_URLS = {
       text-decoration: none;
     }
     @media (prefers-color-scheme: dark) {
+      .bp-header-cell {
+        background-color: #F7F2E8 !important;
+      }
       .bp-dark-bg {
         background-color: #0F1A2B !important;
       }
@@ -543,11 +565,11 @@ const RECURRING_IMAGE_URLS = {
         <table class="bp-dark-card bp-dark-border" role="presentation" width="600" align="center" cellspacing="0" cellpadding="0" border="0" style="width:100%;max-width:600px;background-color:#FAF7F2;border:1px solid #E5DCCB;border-radius:4px;border-collapse:separate;border-spacing:0;overflow:hidden;">
           <!-- Header -->
           <tr>
-            <td align="center" style="background-color:#13233C;padding:28px 24px 24px 24px;border-bottom:2px solid #C6A46C;">
-              <p style="margin:0;font-family:Georgia,'Times New Roman',serif;font-size:24px;letter-spacing:2.5px;text-transform:uppercase;color:#FAF7F2;font-weight:400;">
-                Bleu Provence
-              </p>
-              <p style="margin:6px 0 0 0;font-family:Arial,Helvetica,sans-serif;font-size:10px;letter-spacing:2.2px;text-transform:uppercase;color:#D8BE8F;">
+            <td class="bp-header-cell" align="center" style="background-color:#F7F2E8;padding:26px 24px 22px 24px;border-bottom:2px solid #C6A46C;">
+              <a href="${DEFAULT_SITE_URL}" style="text-decoration:none;border:0;display:inline-block;">
+                <img src="${resolvedLogoUrl}" alt="Bleu Provence" width="240" style="display:block;width:240px;max-width:100%;height:auto;margin:0 auto;border:0;outline:none;text-decoration:none;font-family:Georgia,'Times New Roman',serif;font-size:24px;color:#13233C;" />
+              </a>
+              <p style="margin:10px 0 0 0;font-family:Arial,Helvetica,sans-serif;font-size:10px;font-weight:700;letter-spacing:2.2px;text-transform:uppercase;color:#9E7B42;">
                 Crayton Cove &middot; Naples, Florida
               </p>
             </td>
