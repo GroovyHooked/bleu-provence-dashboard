@@ -11,10 +11,16 @@ export interface NewsletterTemplateInput {
   ctaUrl: string;
   imageUrl?: string | null;
   eventDate?: string | null;
+  assetBaseUrl?: string | null;
 }
 
 const DEFAULT_SITE_URL = 'https://www.bleuprovencenaples.com';
+const DEFAULT_MENU_URL = 'https://www.bleuprovencenaples.com/menu';
+const DEFAULT_WINES_URL = 'https://bleuprovencefinewines.com';
 const DEFAULT_RESY_URL = 'https://resy.com/cities/naples-fl/venues/bleu-provence';
+const DEFAULT_RESY_IOS_URL = 'https://apps.apple.com/us/app/resy/id866163372';
+const DEFAULT_RESY_ANDROID_URL = 'https://play.google.com/store/apps/details?id=com.resy.android';
+const DEFAULT_ASSET_BASE_URL = 'https://bleu-provence-dashboard.vercel.app/newsletter';
 
 function escapeHtml(value: string): string {
   return value
@@ -235,6 +241,155 @@ export function renderBleuProvenceNewsletterHtml(input: NewsletterTemplateInput)
                 </p>`
     : '';
 
+  const assetBase = sanitizeHttpUrl(
+    input.assetBaseUrl || process.env.NEWSLETTER_ASSET_BASE_URL || DEFAULT_ASSET_BASE_URL,
+    DEFAULT_ASSET_BASE_URL
+  ).replace(/\/+$/, '');
+
+  const assetUrl = (filename: string) => escapeHtml(`${assetBase}/${filename}`);
+
+  const renderFeatureRow = (opts: {
+    imageFile: string;
+    imageAlt: string;
+    eyebrowText?: string;
+    title: string;
+    subtitle?: string;
+    bodyHtml: string;
+    linkHref?: string;
+    imageHref?: string;
+    borderTop?: boolean;
+  }) => {
+    const imgTag = `<img src="${assetUrl(opts.imageFile)}" alt="${escapeHtml(opts.imageAlt)}" width="210" style="display:block;width:100%;max-width:210px;height:auto;border:0;border-radius:3px;outline:none;text-decoration:none;" />`;
+    const wrappedImg = opts.imageHref
+      ? `<a href="${escapeHtml(opts.imageHref)}" style="text-decoration:none;border:0;display:block;">${imgTag}</a>`
+      : imgTag;
+    const borderStyle = opts.borderTop === false ? '' : 'border-top:1px solid #E5DCCB;';
+    return `
+          <tr>
+            <td style="padding:24px 36px;${borderStyle}">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+                <tr>
+                  <td width="210" valign="top" style="width:210px;padding:0 22px 0 0;">
+                    ${wrappedImg}
+                  </td>
+                  <td valign="top" style="padding:0;">
+                    ${
+                      opts.eyebrowText
+                        ? `<p style="margin:0 0 6px 0;font-family:Arial,Helvetica,sans-serif;font-size:10px;font-weight:700;letter-spacing:1.6px;text-transform:uppercase;color:#9E7B42;">${escapeHtml(opts.eyebrowText)}</p>`
+                        : ''
+                    }
+                    <h2 style="margin:0 0 6px 0;font-family:Georgia,'Times New Roman',serif;font-size:19px;line-height:1.25;font-weight:400;color:#13233C;">
+                      ${
+                        opts.linkHref
+                          ? `<a href="${escapeHtml(opts.linkHref)}" style="color:#13233C;text-decoration:none;">${escapeHtml(opts.title)}</a>`
+                          : escapeHtml(opts.title)
+                      }
+                    </h2>
+                    ${
+                      opts.subtitle
+                        ? `<p style="margin:0 0 8px 0;font-family:Arial,Helvetica,sans-serif;font-size:12px;font-weight:700;letter-spacing:0.6px;color:#9E7B42;">${escapeHtml(opts.subtitle)}</p>`
+                        : ''
+                    }
+                    ${opts.bodyHtml}
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>`;
+  };
+
+  const recurringSectionsHtml = `
+          <!-- Section Divider: At Bleu Provence -->
+          <tr>
+            <td align="center" style="padding:24px 36px 8px 36px;border-top:1px solid #E5DCCB;background-color:#F7F2E8;">
+              <p style="margin:0;font-family:Arial,Helvetica,sans-serif;font-size:10px;font-weight:700;letter-spacing:2.4px;text-transform:uppercase;color:#9E7B42;">
+                Also at Bleu Provence
+              </p>
+              <div style="width:36px;height:1px;background-color:#C6A46C;margin:10px auto 0 auto;"></div>
+            </td>
+          </tr>
+          ${renderFeatureRow({
+            imageFile: 'roland-richardson.jpg',
+            imageAlt: 'Sir Roland Richardson at Bleu Provence',
+            eyebrowText: 'Crayton Room Exhibition',
+            title: 'Sir Roland Richardson at Bleu Provence',
+            bodyHtml: `<p style="margin:0;font-family:Georgia,'Times New Roman',serif;font-size:14px;line-height:1.6;color:#2E3540;">A selection of original works by <strong>Sir Roland Richardson</strong> remains exhibited in the Crayton Room. Take a quiet moment to discover them over dinner or a glass of wine.</p>`,
+            borderTop: false,
+          })}
+          ${renderFeatureRow({
+            imageFile: 'happy-hour.jpg',
+            imageAlt: 'Happy Hour at the Bar at Bleu',
+            eyebrowText: 'The Bar at Bleu',
+            title: 'Happy Hour at the Bar at Bleu',
+            subtitle: 'Daily · 5–6 PM',
+            linkHref: DEFAULT_MENU_URL,
+            imageHref: DEFAULT_MENU_URL,
+            bodyHtml: `<p style="margin:0 0 10px 0;font-family:Georgia,'Times New Roman',serif;font-size:14px;line-height:1.6;color:#2E3540;">Join us from 5–6pm at the Bar at Bleu for <strong>$10 Featured Glasses of Wine</strong>, <strong>$12 Featured Cocktails</strong>, and <strong>$8–15 Small Bites</strong>.</p>
+              <p style="margin:0;font-family:Arial,Helvetica,sans-serif;font-size:11px;font-weight:700;letter-spacing:1.1px;text-transform:uppercase;">
+                <a href="${DEFAULT_MENU_URL}" style="color:#13233C;text-decoration:underline;">Happy hour details &rarr;</a>
+              </p>`,
+          })}
+          ${renderFeatureRow({
+            imageFile: 'curbside-togo.jpg',
+            imageAlt: 'Curbside Pick-up and To-Go at Bleu Provence',
+            eyebrowText: 'At Home',
+            title: 'Curbside Pick-up / To-Go',
+            linkHref: DEFAULT_MENU_URL,
+            imageHref: DEFAULT_MENU_URL,
+            bodyHtml: `<p style="margin:0 0 10px 0;font-family:Georgia,'Times New Roman',serif;font-size:14px;line-height:1.6;color:#2E3540;">For To-Go Orders, call <a href="tel:2392618239" style="color:#13233C;font-weight:700;text-decoration:none;">239-261-8239</a> between 4–7pm for pick-up between 5–8pm.</p>
+              <p style="margin:0;font-family:Arial,Helvetica,sans-serif;font-size:11px;font-weight:700;letter-spacing:1.1px;text-transform:uppercase;">
+                <a href="${DEFAULT_MENU_URL}" style="color:#13233C;text-decoration:underline;">View our Dinner Menu &rarr;</a>
+              </p>`,
+          })}
+          ${renderFeatureRow({
+            imageFile: 'perfect-pairing.jpg',
+            imageAlt: 'Retail Wine and Artisanal Black Olive Provençal Tapenade',
+            eyebrowText: 'Fine Wines & Pantry',
+            title: 'The Perfect Pairing To-Go',
+            linkHref: DEFAULT_WINES_URL,
+            imageHref: DEFAULT_WINES_URL,
+            bodyHtml: `<p style="margin:0 0 8px 0;font-family:Georgia,'Times New Roman',serif;font-size:14px;line-height:1.6;color:#2E3540;">Looking for a thoughtful gift idea? Pair a bottle of <a href="${DEFAULT_WINES_URL}" style="color:#13233C;font-weight:700;text-decoration:underline;">retail wine</a> with our family-recipe <strong>Artisanal Black Olive Provençal Tapenade</strong> ($12.99 for 3.2oz) and voilà!</p>
+              <p style="margin:0;font-family:Georgia,'Times New Roman',serif;font-size:13px;font-style:italic;color:#666D77;">Olive Bleu! What about you?</p>`,
+          })}
+          ${renderFeatureRow({
+            imageFile: 'gift-card.jpg',
+            imageAlt: 'Bleu Provence Gift Card',
+            eyebrowText: 'Gift Cards',
+            title: 'Give the Gift of Bleu',
+            linkHref: DEFAULT_SITE_URL,
+            imageHref: DEFAULT_SITE_URL,
+            bodyHtml: `<p style="margin:0 0 8px 0;font-family:Georgia,'Times New Roman',serif;font-size:14px;line-height:1.6;color:#2E3540;">Bleu Provence Gift Cards are the perfect gift for any occasion, all year round! Purchase your gift cards <a href="${DEFAULT_SITE_URL}" style="color:#13233C;font-weight:700;text-decoration:underline;">online</a>, stop in, or call <a href="tel:2392618239" style="color:#13233C;font-weight:700;text-decoration:none;">(239) 261-8239</a>.</p>
+              <p style="margin:0;font-family:Georgia,'Times New Roman',serif;font-size:12px;font-style:italic;color:#666D77;">* We are happy to mail your gift cards to your recipients — just let us know!</p>`,
+          })}
+          ${renderFeatureRow({
+            imageFile: 'resy-logo.png',
+            imageAlt: 'Resy Reservations',
+            eyebrowText: 'Reservations',
+            title: 'Manage your Reservations',
+            linkHref: DEFAULT_RESY_URL,
+            imageHref: DEFAULT_RESY_URL,
+            bodyHtml: `<p style="margin:0 0 12px 0;font-family:Georgia,'Times New Roman',serif;font-size:14px;line-height:1.6;color:#2E3540;">Download the <a href="${DEFAULT_RESY_URL}" style="color:#13233C;font-weight:700;text-decoration:underline;">RESY App</a> to your phone or tablet, and manage your reservations anytime, anywhere.</p>
+              <table role="presentation" cellspacing="0" cellpadding="0" border="0">
+                <tr>
+                  <td style="padding:0 8px 6px 0;">
+                    <a href="${DEFAULT_RESY_IOS_URL}" style="display:inline-block;padding:8px 13px;background-color:#13233C;border:1px solid #C6A46C;border-radius:3px;font-family:Arial,Helvetica,sans-serif;font-size:10px;font-weight:700;letter-spacing:0.9px;text-transform:uppercase;color:#FAF7F2;text-decoration:none;">App Store</a>
+                  </td>
+                  <td style="padding:0 0 6px 0;">
+                    <a href="${DEFAULT_RESY_ANDROID_URL}" style="display:inline-block;padding:8px 13px;background-color:#13233C;border:1px solid #C6A46C;border-radius:3px;font-family:Arial,Helvetica,sans-serif;font-size:10px;font-weight:700;letter-spacing:0.9px;text-transform:uppercase;color:#FAF7F2;text-decoration:none;">Google Play</a>
+                  </td>
+                </tr>
+              </table>`,
+          })}
+          <!-- Wine Spectator Grand Award -->
+          <tr>
+            <td align="center" style="padding:28px 36px 26px 36px;border-top:1px solid #E5DCCB;background-color:#FAF7F2;">
+              <img src="${assetUrl('wine-spectator-grand-award.png')}" alt="Wine Spectator Grand Award 2015-2026" width="380" style="display:block;width:100%;max-width:380px;height:auto;border:0;margin:0 auto 12px auto;" />
+              <p style="margin:0;font-family:Georgia,'Times New Roman',serif;font-size:14px;font-style:italic;letter-spacing:0.4px;color:#13233C;">
+                One of only 99 in the world!
+              </p>
+            </td>
+          </tr>`;
+
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -285,6 +440,7 @@ export function renderBleuProvenceNewsletterHtml(input: NewsletterTemplateInput)
               </table>
             </td>
           </tr>
+          ${recurringSectionsHtml}
           <!-- Footer -->
           <tr>
             <td align="center" style="padding:22px 28px 26px 28px;background-color:#F0E9DC;border-top:1px solid #E2D7C3;">
@@ -294,7 +450,7 @@ export function renderBleuProvenceNewsletterHtml(input: NewsletterTemplateInput)
                 <a href="${DEFAULT_RESY_URL}" style="color:#9E7B42;text-decoration:none;font-weight:700;">Reserve on Resy</a>
               </p>
               <p style="margin:0;font-family:Arial,Helvetica,sans-serif;font-size:11px;line-height:1.6;color:#666D77;">
-                1234 8th St S, Naples, FL 34102 &middot; Wine Spectator Grand Award
+                1234 8th St S, Naples, FL 34102 &middot; (239) 261-8239 &middot; Wine Spectator Grand Award
               </p>
             </td>
           </tr>
