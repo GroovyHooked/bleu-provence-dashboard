@@ -9,15 +9,16 @@ Tableau de bord exécutif privé conçu pour le pilotage **Marketing, SEO, IA & 
 
 ---
 
-## 1. Les 4 vues du tableau de bord
+## 1. Les 5 vues du tableau de bord
 
 - **Vue Matinale** — Synthèse exécutive, horloges doubles et alertes prioritaires (endpoints indisponibles, build Vercel Production en échec, régressions SSG/CSR, `robots.txt` / `sitemap.xml`, avis Google ≤ 3★ à traiter).
 - **Marketing & SEO**
   - **Google Search Console** : KPIs, courbe comparative, pages en hausse, top pages & requêtes, répartition marque / hors marque, appareils, pays, sitemaps et explorateur enrichi.
-  - **Shopify Fine Wines** : CA 30 j, commandes, analyse des stocks faibles avec pagination, filtres et détails produits.
+  - **Shopify Fine Wines (résumé)** : CA 30 j, commandes et aperçu des stocks faibles avec accès rapide à l'onglet dédié.
   - **Avis Google Business Profile** : tri, filtres, pagination, brouillons de réponses IA (avec option d'inclure ou non l'invitation de contact, décochée par défaut) et publication directe.
   - **Veille presse** : flux Google News RSS, résumé exécutif IA & sentiment, favoris « À relayer » et génération de brouillons de posts.
   - **Liens rapides** vers les outils du quotidien.
+- **Shopify · Fine Wines** — Pilotage e-commerce & stocks cave : KPIs, répartition de l'inventaire (faibles 1–5, critiques 1–2, ruptures 0), priorités de réapprovisionnement (vendus 30 j), dernières commandes et suivi détaillé des stocks (vue tableau / cartes, filtres et pagination).
 - **Dev & Infra** — Uptime temps réel (Site, Shopify, Resy, Vins), scan SEO technique (HTML brut SSG/CSR, `robots.txt`, `sitemap.xml`), Core Web Vitals (PageSpeed Insights), commits/PRs GitHub et déploiements Vercel (Production / Preview).
 - **Quotas IA** — Suivi en temps réel de l'utilisation Gemini / Gemma, calibration des limites par modèle, historique sur 7 jours, rafraîchissement du catalogue et réinitialisation du compteur du jour. Les avis et la veille presse disposent chacun de leur propre sélecteur de modèle IA (Free Tier Gemini / Gemma 4 et modèles Gemini 4 Paid Tier).
 
@@ -55,6 +56,7 @@ src/
     ai/            # AiQuotasTab.tsx
     dev/           # GithubVercelCard, SeoTechCard, UptimeCard, WebVitalsCard
     marketing/     # GscCard, PressWatchCard, QuickLinksCard, ReviewsCard, ShopifyCard
+    shopify/       # ShopifyTab.tsx
     ui/            # AiModelSelect, Badge, Card, Skeleton
     TopBar.tsx
   hooks/           # useAuth, useDashboardData, useDualClock, useTheme
