@@ -4,6 +4,8 @@ import type {
   AiModelQuotaLimits,
   AiQuotasResponse,
   AiTierId,
+  ConstantContactResponse,
+  CreateCcDraftResponse,
   GbpReviewFilter,
   GbpReviewSort,
   GbpReviewsResponse,
@@ -13,10 +15,13 @@ import type {
   GscPeriodDays,
   GscResponse,
   HealthResponse,
+  NewsletterContentType,
+  NewsletterDraftResponse,
   PressDraftResponse,
   PressResponse,
   PublishReviewReplyResponse,
   ReviewReplyResponse,
+  SendCcTestResponse,
   SeoTechReport,
   ShopifyResponse,
 } from '../lib/types';
@@ -245,3 +250,91 @@ export function useResetAiUsageToday() {
     },
   });
 }
+
+export function useConstantContact(enabled: boolean) {
+  return useQuery({
+    queryKey: ['constant-contact'],
+    queryFn: () => apiFetch<ConstantContactResponse>('/api/constant-contact'),
+    enabled,
+  });
+}
+
+export function useRefreshConstantContact() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => apiFetch<ConstantContactResponse>('/api/constant-contact?refresh=1'),
+    onSuccess: (data) => {
+      queryClient.setQueryData(['constant-contact'], data);
+    },
+  });
+}
+
+export function useDisconnectConstantContact() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () =>
+      apiFetch<{ ok: boolean }>('/api/cc-auth', {
+        method: 'DELETE',
+      }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['constant-contact'] });
+    },
+  });
+}
+
+export function useGenerateNewsletterDraft() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: {
+      url?: string;
+      contentType: NewsletterContentType;
+      title?: string;
+      summary?: string;
+      imageUrl?: string;
+      eventDate?: string;
+      model?: GeminiModelId;
+    }) =>
+      apiFetch<NewsletterDraftResponse>('/api/newsletter-draft', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      }),
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: ['ai-quotas'] });
+    },
+  });
+}
+
+export function useCreateCcDraft() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: {
+      name: string;
+      subject: string;
+      preheader?: string;
+      htmlContent: string;
+    }) =>
+      apiFetch<CreateCcDraftResponse>('/api/constant-contact', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['constant-contact'] });
+    },
+  });
+}
+
+export function useSendCcTestEmail() {
+  return useMutation({
+    mutationFn: (payload: {
+      campaignActivityId: string;
+      recipients: string[];
+      personalMessage?: string;
+    }) =>
+      apiFetch<SendCcTestResponse>('/api/constant-contact', {
+        method: 'PUT',
+        body: JSON.stringify(payload),
+      }),
+  });
+}
+
+

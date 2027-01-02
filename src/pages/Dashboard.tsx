@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Gauge, LayoutDashboard, Megaphone, Server, Wine } from 'lucide-react';
 import { TopBar } from '../components/TopBar';
@@ -7,6 +7,8 @@ import { PressWatchCard } from '../components/marketing/PressWatchCard';
 import { ShopifyCard } from '../components/marketing/ShopifyCard';
 import { QuickLinksCard } from '../components/marketing/QuickLinksCard';
 import { ReviewsCard } from '../components/marketing/ReviewsCard';
+import { ConstantContactCard } from '../components/marketing/ConstantContactCard';
+import { NewsletterComposer } from '../components/marketing/NewsletterComposer';
 import { SeoTechCard } from '../components/dev/SeoTechCard';
 import { GithubVercelCard } from '../components/dev/GithubVercelCard';
 import { WebVitalsCard } from '../components/dev/WebVitalsCard';
@@ -15,11 +17,14 @@ import { AiQuotasTab } from '../components/ai/AiQuotasTab';
 import { ShopifyTab } from '../components/shopify/ShopifyTab';
 import {
   useAiQuotas,
+  useConstantContact,
+  useDisconnectConstantContact,
   useGithubVercel,
   useGsc,
   useHealth,
   usePressWatch,
   useRefreshAiCatalog,
+  useRefreshConstantContact,
   useRefreshPress,
   useResetAiUsageToday,
   useReviews,
@@ -70,10 +75,28 @@ export function Dashboard({ theme, onToggleTheme, onLogout }: DashboardProps) {
   const gsc = useGsc(true, gscCompareMode, gscPeriodDays);
   const reviews = useReviews(true, reviewSort, reviewFilter);
   const shopify = useShopify(true);
+  const constantContact = useConstantContact(true);
+  const refreshConstantContact = useRefreshConstantContact();
+  const disconnectConstantContact = useDisconnectConstantContact();
   const aiQuotas = useAiQuotas(true);
   const refreshAiCatalog = useRefreshAiCatalog();
   const updateAiQuotaConfig = useUpdateAiQuotaConfig();
   const resetAiUsageToday = useResetAiUsageToday();
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const ccStatus = params.get('cc');
+    if (!ccStatus) return;
+    setActiveTab('marketing');
+    if (ccStatus === 'connected') {
+      void queryClient.invalidateQueries({ queryKey: ['constant-contact'] });
+    }
+    params.delete('cc');
+    params.delete('reason');
+    const cleanSearch = params.toString();
+    const cleanUrl = `${window.location.pathname}${cleanSearch ? `?${cleanSearch}` : ''}${window.location.hash}`;
+    window.history.replaceState({}, '', cleanUrl);
+  }, [queryClient]);
 
   const isRefreshing =
     health.isFetching ||
@@ -83,6 +106,7 @@ export function Dashboard({ theme, onToggleTheme, onLogout }: DashboardProps) {
     gsc.isFetching ||
     reviews.isFetching ||
     shopify.isFetching ||
+    constantContact.isFetching ||
     aiQuotas.isFetching;
 
   const handleGlobalRefresh = () => {
@@ -275,6 +299,12 @@ export function Dashboard({ theme, onToggleTheme, onLogout }: DashboardProps) {
               />
             </div>
             <div className="flex flex-col gap-5 lg:col-span-5">
+              <ConstantContactCard
+                data={constantContact.data}
+                isLoading={constantContact.isLoading}
+                compact
+                onOpenDetail={() => setActiveTab('marketing')}
+              />
               <ReviewsCard data={reviews.data} isLoading={reviews.isLoading} compact />
               <GithubVercelCard data={githubVercel.data} isLoading={githubVercel.isLoading} compact />
               <ShopifyCard
@@ -297,6 +327,21 @@ export function Dashboard({ theme, onToggleTheme, onLogout }: DashboardProps) {
               periodDays={gscPeriodDays}
               onPeriodDaysChange={setGscPeriodDays}
               theme={theme}
+            />
+
+            <ConstantContactCard
+              data={constantContact.data}
+              isLoading={constantContact.isLoading}
+              isFetching={constantContact.isFetching || refreshConstantContact.isPending}
+              onRefresh={() => refreshConstantContact.mutate()}
+              onDisconnect={() => disconnectConstantContact.mutate()}
+              isDisconnecting={disconnectConstantContact.isPending}
+              composerSlot={
+                <NewsletterComposer
+                  ccConnected={Boolean(constantContact.data?.connected)}
+                  defaultFromEmail={constantContact.data?.fromEmail}
+                />
+              }
             />
 
             <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12 lg:gap-5">
