@@ -10,6 +10,12 @@
     },
     "api/newsletter-draft.ts": {
       "maxDuration": 60
+    },
+    "api/cron/ingest-events.ts": {
+      "maxDuration": 60
+    },
+    "api/cron/trigger-newsletters.ts": {
+      "maxDuration": 60
     }
   },
   "rewrites": [
@@ -26,6 +32,14 @@
     {
       "path": "/api/cron/seo-tech",
       "schedule": "0 7 * * *"
+    },
+    {
+      "path": "/api/cron/ingest-events",
+      "schedule": "15 7 * * *"
+    },
+    {
+      "path": "/api/cron/trigger-newsletters",
+      "schedule": "30 7 * * *"
     },
     {
       "path": "/api/cron/press-watch",

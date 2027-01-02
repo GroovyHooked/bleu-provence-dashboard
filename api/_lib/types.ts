@@ -647,3 +647,52 @@ export interface SendCcTestResponse {
   recipients: string[];
 }
 
+export interface IngestEventItemSummary {
+  emailId: string;
+  subject: string;
+  from: string;
+  action: 'created' | 'ignored' | 'duplicate' | 'error';
+  isEvent?: boolean;
+  title?: string;
+  eventDate?: string | null;
+  needsClarification?: boolean;
+  notionPageId?: string | null;
+  notionPageUrl?: string | null;
+  error?: string;
+}
+
+export interface IngestEventsResponse {
+  dryRun: boolean;
+  scanned: number;
+  created: number;
+  ignored: number;
+  errors: string[];
+  items: IngestEventItemSummary[];
+}
+
+export interface TriggerNewsletterItemSummary {
+  pageId: string;
+  title: string;
+  eventDate: string;
+  contentType: NewsletterContentType;
+  subject: string;
+  preheader: string;
+  headline: string;
+  ctaUrl: string;
+  ccCampaignId?: string;
+  ccEditUrl?: string;
+  testEmailSent: boolean;
+  testEmailRecipients?: string[];
+  testEmailError?: string;
+  notionUpdated: boolean;
+  htmlPreviewLength?: number;
+}
+
+export interface TriggerNewslettersResponse {
+  dryRun: boolean;
+  todayIso: string;
+  dueCount: number;
+  processed: TriggerNewsletterItemSummary[];
+  errors: string[];
+}
+
