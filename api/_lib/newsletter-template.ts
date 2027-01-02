@@ -244,7 +244,7 @@ const RECURRING_IMAGE_URLS = {
   roland: 'https://files.constantcontact.com/10b326c0101/810f690c-48c5-48dc-8ef0-008f697892c1.jpg',
   happyHour: 'https://files.constantcontact.com/10b326c0101/0220567c-9544-4685-b9c0-0f09c3c8f6fb.jpg',
   curbside: 'https://files.constantcontact.com/10b326c0101/1c519fe4-dd2b-43af-ac31-2e19720c8684.jpg',
-  perfectPairing: 'https://files.constantcontact.com/10b326c0101/6b3bfa69-f60d-4d81-b12c-9b26ef59c9bc.jpg',
+  perfectPairing: 'https://files.constantcontact.com/10b326c0101/4c75823c-5ac6-488d-b29e-2af2afdc7796.jpg',
   giftCard: 'https://files.constantcontact.com/10b326c0101/01523a25-2d3a-4d11-870f-5a0599a4920a.png',
   resy: 'https://files.constantcontact.com/10b326c0101/c622c0f7-9f09-4e34-a089-3be8debc5c94.jpg',
   wineSpectator: 'https://files.constantcontact.com/10b326c0101/aed695ea-da8e-4f54-a46a-9fd2a7647df8.jpg',
