@@ -15,6 +15,7 @@ import type {
   GscPeriodDays,
   GscResponse,
   HealthResponse,
+  IngestEventsResponse,
   NewsletterContentType,
   NewsletterDraftResponse,
   PressDraftResponse,
@@ -24,6 +25,7 @@ import type {
   SendCcTestResponse,
   SeoTechReport,
   ShopifyResponse,
+  TriggerNewslettersResponse,
 } from '../lib/types';
 
 export function useHealth(enabled: boolean) {
@@ -339,6 +341,37 @@ export function useSendCcTestEmail() {
         method: 'PUT',
         body: JSON.stringify(payload),
       }),
+  });
+}
+
+export function useRunIngestEvents() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (options?: { dryRun?: boolean }) => {
+      const qs = options?.dryRun ? '?dryRun=true' : '';
+      return apiFetch<IngestEventsResponse>(`/api/cron/ingest-events${qs}`, {
+        method: 'POST',
+      });
+    },
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: ['ai-quotas'] });
+    },
+  });
+}
+
+export function useRunTriggerNewsletters() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (options?: { dryRun?: boolean }) => {
+      const qs = options?.dryRun ? '?dryRun=true' : '';
+      return apiFetch<TriggerNewslettersResponse>(`/api/cron/trigger-newsletters${qs}`, {
+        method: 'POST',
+      });
+    },
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: ['constant-contact'] });
+      void queryClient.invalidateQueries({ queryKey: ['ai-quotas'] });
+    },
   });
 }
 

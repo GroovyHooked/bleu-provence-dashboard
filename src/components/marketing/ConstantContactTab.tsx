@@ -1,10 +1,14 @@
 import { useState } from 'react';
 import {
   AlertTriangle,
+  CalendarClock,
+  CheckCircle2,
   ExternalLink,
   FileEdit,
+  Inbox,
   Link2,
   ListChecks,
+  Loader2,
   Mail,
   MousePointerClick,
   RefreshCw,
@@ -12,13 +16,22 @@ import {
   Unplug,
   UserMinus,
   Users,
+  X,
 } from 'lucide-react';
 import { Card } from '../ui/Card';
 import { Badge } from '../ui/Badge';
 import { Skeleton } from '../ui/Skeleton';
 import { NewsletterComposer } from './NewsletterComposer';
+import {
+  useRunIngestEvents,
+  useRunTriggerNewsletters,
+} from '../../hooks/useDashboardData';
 import { formatNumber, formatRelativeDate } from '../../lib/format';
-import type { ConstantContactResponse } from '../../lib/types';
+import type {
+  ConstantContactResponse,
+  IngestEventsResponse,
+  TriggerNewslettersResponse,
+} from '../../lib/types';
 
 interface ConstantContactTabProps {
   data?: ConstantContactResponse;
@@ -42,6 +55,45 @@ export function ConstantContactTab({
   isDisconnecting = false,
 }: ConstantContactTabProps) {
   const [confirmDisconnect, setConfirmDisconnect] = useState(false);
+  const [dryRunMode, setDryRunMode] = useState(false);
+  const [automationToast, setAutomationToast] = useState<
+    | { kind: 'ingest'; result: IngestEventsResponse }
+    | { kind: 'trigger'; result: TriggerNewslettersResponse }
+    | { kind: 'error'; title: string; message: string }
+    | null
+  >(null);
+
+  const runIngestEvents = useRunIngestEvents();
+  const runTriggerNewsletters = useRunTriggerNewsletters();
+
+  const handleIngestEvents = async () => {
+    setAutomationToast(null);
+    try {
+      const result = await runIngestEvents.mutateAsync({ dryRun: dryRunMode });
+      setAutomationToast({ kind: 'ingest', result });
+    } catch (err) {
+      setAutomationToast({
+        kind: 'error',
+        title: 'Scan Gmail (Événements)',
+        message: err instanceof Error ? err.message : 'Erreur lors du scan Gmail.',
+      });
+    }
+  };
+
+  const handleTriggerNewsletters = async () => {
+    setAutomationToast(null);
+    try {
+      const result = await runTriggerNewsletters.mutateAsync({ dryRun: dryRunMode });
+      setAutomationToast({ kind: 'trigger', result });
+    } catch (err) {
+      setAutomationToast({
+        kind: 'error',
+        title: 'Vérification des envois J-7',
+        message:
+          err instanceof Error ? err.message : 'Erreur lors de la vérification J-7.',
+      });
+    }
+  };
 
   const statusBadge = !data ? null : data.connected ? (
     <Badge variant="emerald">Connecté</Badge>
@@ -236,6 +288,159 @@ export function ConstantContactTab({
               </div>
             </div>
           )
+        )}
+
+        {/* Compact Event-to-Newsletter Automation Bar */}
+        <div className="mt-4 flex flex-col gap-2.5 rounded-xl border border-sand bg-ivory-surface/75 px-3.5 py-2.5 sm:flex-row sm:items-center sm:justify-between dark:border-midnight-border dark:bg-midnight-elevated/60">
+          <div className="min-w-0">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-navy/80 dark:text-champagne-light">
+              Automatisation Événements · Gmail → Notion → Constant Contact
+            </p>
+            <p className="text-[11px] text-slate-600 dark:text-slate-400">
+              Crons quotidiens (07h15 &amp; 07h30 UTC) · Brouillons &amp; tests uniquement, aucun envoi abonnés
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="inline-flex cursor-pointer select-none items-center gap-1.5 rounded-lg border border-sand bg-white px-2.5 py-1.5 text-[11px] font-medium text-slate-700 dark:border-midnight-border-strong dark:bg-midnight-card dark:text-slate-300">
+              <input
+                type="checkbox"
+                checked={dryRunMode}
+                onChange={(e) => setDryRunMode(e.target.checked)}
+                className="h-3.5 w-3.5 rounded border-sand accent-navy dark:accent-champagne"
+              />
+              Simulation (dry-run)
+            </label>
+
+            <button
+              type="button"
+              onClick={() => void handleIngestEvents()}
+              disabled={runIngestEvents.isPending || runTriggerNewsletters.isPending}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-sand bg-white px-3 py-1.5 text-xs font-semibold text-navy transition hover:border-champagne hover:bg-ivory-surface disabled:cursor-not-allowed disabled:opacity-60 dark:border-midnight-border-strong dark:bg-midnight-card dark:text-slate-100 dark:hover:border-champagne/70"
+            >
+              {runIngestEvents.isPending ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+              ) : (
+                <Inbox className="h-3.5 w-3.5 text-champagne-dark dark:text-champagne-light" aria-hidden="true" />
+              )}
+              Scanner Gmail (Événements)
+            </button>
+
+            <button
+              type="button"
+              onClick={() => void handleTriggerNewsletters()}
+              disabled={runIngestEvents.isPending || runTriggerNewsletters.isPending}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-navy px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-navy-light disabled:cursor-not-allowed disabled:opacity-60 dark:bg-champagne dark:text-midnight-canvas dark:hover:bg-champagne-light"
+            >
+              {runTriggerNewsletters.isPending ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+              ) : (
+                <CalendarClock className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
+              Vérifier les envois J-7
+            </button>
+          </div>
+        </div>
+
+        {/* Compact Automation Status Toast */}
+        {automationToast && (
+          <div
+            role="status"
+            className={`mt-3 rounded-xl border px-3.5 py-2.5 text-xs ${
+              automationToast.kind === 'error'
+                ? 'border-rose-300 bg-rose-50/90 text-rose-900 dark:border-rose-800/70 dark:bg-rose-950/50 dark:text-rose-100'
+                : 'border-emerald-300/80 bg-emerald-50/80 text-emerald-950 dark:border-emerald-800/70 dark:bg-emerald-950/40 dark:text-emerald-100'
+            }`}
+          >
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0 space-y-1">
+                {automationToast.kind === 'error' ? (
+                  <>
+                    <p className="font-semibold">
+                      {automationToast.title} — échec
+                    </p>
+                    <p className="text-[11px] opacity-90">{automationToast.message}</p>
+                  </>
+                ) : automationToast.kind === 'ingest' ? (
+                  <>
+                    <p className="flex flex-wrap items-center gap-1.5 font-semibold">
+                      <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <span>
+                        Scan Gmail terminé{automationToast.result.dryRun ? ' (simulation)' : ''} :{' '}
+                        {automationToast.result.scanned} email(s) analysé(s),{' '}
+                        {automationToast.result.created} événement(s){' '}
+                        {automationToast.result.dryRun ? 'détecté(s)' : 'créé(s) dans Notion'},{' '}
+                        {automationToast.result.ignored} ignoré(s).
+                      </span>
+                    </p>
+                    {automationToast.result.errors.length > 0 && (
+                      <p className="text-[11px] text-amber-800 dark:text-amber-300">
+                        Erreurs ({automationToast.result.errors.length}) :{' '}
+                        {automationToast.result.errors.join(' · ')}
+                      </p>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    <p className="flex flex-wrap items-center gap-1.5 font-semibold">
+                      <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <span>
+                        Vérification J-7 ({automationToast.result.todayIso})
+                        {automationToast.result.dryRun ? ' (simulation)' : ''} :{' '}
+                        {automationToast.result.dueCount} événement(s) à préparer,{' '}
+                        {automationToast.result.processed.length} traité(s).
+                      </span>
+                    </p>
+                    {automationToast.result.processed.length > 0 && (
+                      <ul className="space-y-0.5 text-[11px] opacity-90">
+                        {automationToast.result.processed.map((item) => (
+                          <li key={item.pageId} className="flex flex-wrap items-center gap-1.5">
+                            <span className="font-medium">{item.title}</span>
+                            <span>({item.eventDate})</span>
+                            <span>· « {item.subject} »</span>
+                            {item.ccEditUrl && (
+                              <a
+                                href={item.ccEditUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-0.5 font-semibold underline"
+                              >
+                                Ouvrir dans CC
+                                <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                              </a>
+                            )}
+                            {item.testEmailSent && (
+                              <span className="opacity-80">· test envoyé</span>
+                            )}
+                            {item.testEmailError && (
+                              <span className="text-amber-800 dark:text-amber-300">
+                                · {item.testEmailError}
+                              </span>
+                            )}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                    {automationToast.result.errors.length > 0 && (
+                      <p className="text-[11px] text-amber-800 dark:text-amber-300">
+                        Erreurs ({automationToast.result.errors.length}) :{' '}
+                        {automationToast.result.errors.join(' · ')}
+                      </p>
+                    )}
+                  </>
+                )}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setAutomationToast(null)}
+                aria-label="Fermer le message"
+                className="rounded p-0.5 opacity-70 transition hover:opacity-100"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          </div>
         )}
       </div>
 
