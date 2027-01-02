@@ -116,7 +116,7 @@ export type {
   WebVitalRouteResult,
 };
 
-export type DashboardTab = 'morning' | 'marketing' | 'shopify' | 'dev' | 'ai';
+export type DashboardTab = 'morning' | 'marketing' | 'constant-contact' | 'shopify' | 'dev' | 'ai';
 
 export interface PriorityAlert {
   id: string;

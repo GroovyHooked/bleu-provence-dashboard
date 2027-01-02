@@ -24,6 +24,7 @@ interface ConstantContactCardProps {
   onDisconnect?: () => void;
   isDisconnecting?: boolean;
   onOpenDetail?: () => void;
+  detailLabel?: string;
   composerSlot?: ReactNode;
 }
 
@@ -40,6 +41,7 @@ export function ConstantContactCard({
   onDisconnect,
   isDisconnecting = false,
   onOpenDetail,
+  detailLabel = 'Voir le détail →',
   composerSlot,
 }: ConstantContactCardProps) {
   const [confirmDisconnect, setConfirmDisconnect] = useState(false);
@@ -72,21 +74,22 @@ export function ConstantContactCard({
               onClick={onOpenDetail}
               className="rounded-lg border border-sand bg-white px-2.5 py-1 text-[11px] font-semibold text-navy transition hover:border-champagne hover:bg-champagne-soft/50 dark:border-midnight-border-strong dark:bg-midnight-elevated dark:text-champagne-light dark:hover:border-champagne/60"
             >
-              Voir le détail →
+              {detailLabel}
             </button>
           )}
-          {!compact && data?.connected && onRefresh && (
+          {data?.connected && onRefresh && (
             <button
               type="button"
               onClick={onRefresh}
               disabled={isFetching}
-              className="inline-flex items-center gap-1 rounded-lg border border-sand bg-white px-2.5 py-1 text-[11px] font-semibold text-navy transition hover:border-champagne disabled:opacity-60 dark:border-midnight-border-strong dark:bg-midnight-elevated dark:text-slate-100"
+              title="Actualiser Constant Contact"
+              className="inline-flex items-center gap-1 rounded-lg border border-sand bg-white px-2 py-1 text-[11px] font-semibold text-navy transition hover:border-champagne disabled:opacity-60 dark:border-midnight-border-strong dark:bg-midnight-elevated dark:text-slate-100"
             >
               <RefreshCw
                 className={`h-3 w-3 ${isFetching ? 'animate-spin' : ''}`}
                 aria-hidden="true"
               />
-              Actualiser
+              {!compact && 'Actualiser'}
             </button>
           )}
           {badge}

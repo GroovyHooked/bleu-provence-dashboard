@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Gauge, LayoutDashboard, Megaphone, Server, Wine } from 'lucide-react';
+import { Gauge, LayoutDashboard, Mail, Megaphone, Server, Wine } from 'lucide-react';
 import { TopBar } from '../components/TopBar';
 import { GscCard } from '../components/marketing/GscCard';
 import { PressWatchCard } from '../components/marketing/PressWatchCard';
@@ -8,7 +8,7 @@ import { ShopifyCard } from '../components/marketing/ShopifyCard';
 import { QuickLinksCard } from '../components/marketing/QuickLinksCard';
 import { ReviewsCard } from '../components/marketing/ReviewsCard';
 import { ConstantContactCard } from '../components/marketing/ConstantContactCard';
-import { NewsletterComposer } from '../components/marketing/NewsletterComposer';
+import { ConstantContactTab } from '../components/marketing/ConstantContactTab';
 import { SeoTechCard } from '../components/dev/SeoTechCard';
 import { GithubVercelCard } from '../components/dev/GithubVercelCard';
 import { WebVitalsCard } from '../components/dev/WebVitalsCard';
@@ -52,6 +52,7 @@ interface DashboardProps {
 const TABS: Array<{ id: DashboardTab; label: string; icon: typeof LayoutDashboard }> = [
   { id: 'morning', label: 'Vue Matinale', icon: LayoutDashboard },
   { id: 'marketing', label: 'Marketing & SEO', icon: Megaphone },
+  { id: 'constant-contact', label: 'Constant Contact', icon: Mail },
   { id: 'shopify', label: 'Shopify · Fine Wines', icon: Wine },
   { id: 'dev', label: 'Dev & Infra', icon: Server },
   { id: 'ai', label: 'Quotas IA', icon: Gauge },
@@ -87,7 +88,7 @@ export function Dashboard({ theme, onToggleTheme, onLogout }: DashboardProps) {
     const params = new URLSearchParams(window.location.search);
     const ccStatus = params.get('cc');
     if (!ccStatus) return;
-    setActiveTab('marketing');
+    setActiveTab('constant-contact');
     if (ccStatus === 'connected') {
       void queryClient.invalidateQueries({ queryKey: ['constant-contact'] });
     }
@@ -303,7 +304,7 @@ export function Dashboard({ theme, onToggleTheme, onLogout }: DashboardProps) {
                 data={constantContact.data}
                 isLoading={constantContact.isLoading}
                 compact
-                onOpenDetail={() => setActiveTab('marketing')}
+                onOpenDetail={() => setActiveTab('constant-contact')}
               />
               <ReviewsCard data={reviews.data} isLoading={reviews.isLoading} compact />
               <GithubVercelCard data={githubVercel.data} isLoading={githubVercel.isLoading} compact />
@@ -329,21 +330,6 @@ export function Dashboard({ theme, onToggleTheme, onLogout }: DashboardProps) {
               theme={theme}
             />
 
-            <ConstantContactCard
-              data={constantContact.data}
-              isLoading={constantContact.isLoading}
-              isFetching={constantContact.isFetching || refreshConstantContact.isPending}
-              onRefresh={() => refreshConstantContact.mutate()}
-              onDisconnect={() => disconnectConstantContact.mutate()}
-              isDisconnecting={disconnectConstantContact.isPending}
-              composerSlot={
-                <NewsletterComposer
-                  ccConnected={Boolean(constantContact.data?.connected)}
-                  defaultFromEmail={constantContact.data?.fromEmail}
-                />
-              }
-            />
-
             <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12 lg:gap-5">
               <div className="flex flex-col gap-4 lg:col-span-6 lg:gap-5">
                 <ReviewsCard
@@ -358,6 +344,15 @@ export function Dashboard({ theme, onToggleTheme, onLogout }: DashboardProps) {
               </div>
 
               <div className="flex flex-col gap-4 lg:col-span-6 lg:gap-5">
+                <ConstantContactCard
+                  data={constantContact.data}
+                  isLoading={constantContact.isLoading}
+                  isFetching={constantContact.isFetching || refreshConstantContact.isPending}
+                  compact
+                  onRefresh={() => refreshConstantContact.mutate()}
+                  onOpenDetail={() => setActiveTab('constant-contact')}
+                  detailLabel="Studio Email →"
+                />
                 <PressWatchCard
                   data={press.data}
                   isLoading={press.isLoading}
@@ -369,6 +364,17 @@ export function Dashboard({ theme, onToggleTheme, onLogout }: DashboardProps) {
               </div>
             </div>
           </div>
+        )}
+
+        {activeTab === 'constant-contact' && (
+          <ConstantContactTab
+            data={constantContact.data}
+            isLoading={constantContact.isLoading}
+            isFetching={constantContact.isFetching || refreshConstantContact.isPending}
+            onRefresh={() => refreshConstantContact.mutate()}
+            onDisconnect={() => disconnectConstantContact.mutate()}
+            isDisconnecting={disconnectConstantContact.isPending}
+          />
         )}
 
         {activeTab === 'shopify' && (
