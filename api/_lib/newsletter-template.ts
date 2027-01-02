@@ -478,6 +478,7 @@ const RECURRING_IMAGE_URLS = {
         width: 140px !important;
         max-width: 140px !important;
         height: auto !important;
+        margin: 0 auto !important;
       }
     }
   </style>
