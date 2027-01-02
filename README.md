@@ -23,77 +23,18 @@ Tableau de bord exécutif privé conçu pour le pilotage **Marketing, SEO, IA & 
 
 ---
 
-## 2. Développement local
+## 2. Intégrations & automatisations
 
-```bash
-npm install
-cp .env.example .env.local
-# Renseignez au minimum DASHBOARD_PASSWORD, JWT_SECRET et CRON_SECRET dans .env.local
-```
-
-Pour lancer le frontend **et** les fonctions `/api/*` en local :
-
-```bash
-npx vercel dev
-```
-
-*(Alternative frontend seul : `npm run dev`, qui proxifie `/api` vers `http://localhost:3000`.)*
+- **Connecteurs externes :** Google Search Console, Shopify Admin API, Google Business Profile (avec fallback Places API), PageSpeed Insights, GitHub, Vercel, Google News RSS et IA générative (Google Gemini / Gemma 4, alternative Perplexity Sonar).
+- **Tâches planifiées (Vercel Cron Jobs, [`vercel.json`](vercel.json)) :**
+  - `/api/cron/seo-tech` — `0 7 * * *` (08:00 CET)
+  - `/api/cron/press-watch` — `45 7 * * *` (08:45 CET)
+- **Fonctions IA longue durée :** `maxDuration: 60` configuré pour `api/reviews.ts` et `api/press-draft.ts`.
+- **Persistance :** Upstash Redis (scans SEO tech, veille presse, favoris « À relayer », usage IA et caches), avec fallback automatique en mémoire.
 
 ---
 
-## 3. Déploiement Vercel
-
-1. Rendez-vous sur [vercel.com/new](https://vercel.com/new) et importez le dépôt `GroovyHooked/bleu-provence-dashboard`.
-2. Laissez la détection automatique **Vite** : les rewrites SPA, le `maxDuration: 60` pour `api/reviews.ts` et `api/press-draft.ts`, ainsi que les Cron Jobs sont déjà configurés dans [`vercel.json`](vercel.json).
-3. Configurez les variables d'environnement ci-dessous dans **Settings → Environment Variables**.
-4. Déployez : deux Cron Jobs quotidiens sont automatiquement planifiés :
-   - `/api/cron/seo-tech` — `0 7 * * *` (08:00 CET)
-   - `/api/cron/press-watch` — `45 7 * * *` (08:45 CET)
-
----
-
-## 4. Variables d'environnement
-
-### Obligatoires au lancement (Authentification & Sécurité)
-
-| Variable | Description |
-| :--- | :--- |
-| `DASHBOARD_PASSWORD` | Mot de passe unique d'accès au tableau de bord |
-| `JWT_SECRET` | Secret de signature JWT (`openssl rand -hex 32`) |
-| `CRON_SECRET` | Secret vérifié par `/api/cron/*` (`openssl rand -hex 24`) |
-
-### Recommandées (GitHub & Vercel)
-
-| Variable | Description |
-| :--- | :--- |
-| `GITHUB_TOKEN` | Fine-grained PAT GitHub (lecture seule sur Contents & Pull Requests) |
-| `GITHUB_REPO` | Dépôt suivi au format `owner/repo` |
-| `BP_VERCEL_TOKEN` | Token API Vercel (lecture seule sur Deployments) |
-| `BP_VERCEL_PROJECT_ID` | ID du projet Vercel à suivre |
-| `BP_VERCEL_TEAM_ID` | Optionnel — ID de l'équipe Vercel si le projet y appartient |
-
-*(Le préfixe `BP_` est obligatoire car les variables `VERCEL_*` sont réservées par Vercel.)*
-
-### Connecteurs progressifs (optionnels)
-
-L'application fonctionne dès le premier déploiement sans ces variables (mode aperçu / fallback en mémoire selon le module) :
-
-| Variable(s) | Effet si renseignée |
-| :--- | :--- |
-| `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | Persiste les scans SEO tech, la veille presse, les favoris « À relayer », l'usage IA et les caches |
-| `GSC_OAUTH_CLIENT_ID` / `GSC_OAUTH_CLIENT_SECRET` / `GSC_OAUTH_REFRESH_TOKEN` *(ou `GSC_SERVICE_ACCOUNT_JSON`)* + `GSC_SITE_URL` | Connecte les vraies données Google Search Console (OAuth2 recommandé si les comptes de service sont bloqués) |
-| `SHOPIFY_STORE_DOMAIN` + `SHOPIFY_CLIENT_ID` / `SHOPIFY_CLIENT_SECRET` *(ou ancien `SHOPIFY_ADMIN_TOKEN`)* | Connecte Shopify Admin API (domaine `xxx.myshopify.com`, Client Credentials Grant ou token legacy) |
-| `PAGESPEED_API_KEY` | Évite les limites de quota public de l'API PageSpeed Insights |
-| `GBP_OAUTH_REFRESH_TOKEN` *(+ `GBP_OAUTH_CLIENT_ID` / `GBP_OAUTH_CLIENT_SECRET`, sinon fallback sur `GSC_OAUTH_CLIENT_*` ; `GBP_ACCOUNT_ID` / `GBP_LOCATION_ID` auto-détectés si vides)* | Connecte l'API Google Business Profile (tous les avis, tri, filtres, pagination et publication directe des réponses) |
-| `GBP_PLACE_ID` / `GOOGLE_PLACES_API_KEY` | Fallback Google Places API (New), limité aux 5 avis les plus pertinents |
-| `GEMINI_API_KEY` *(optionnel : `GEMINI_MODEL`)* | Active la génération IA (réponses avis, brouillons presse, résumés & sentiment) via Google AI Studio ; recommandé |
-| `PERPLEXITY_API_KEY` | Alternative Perplexity Sonar pour le résumé & sentiment IA de la veille presse |
-
-Voir [`.env.example`](.env.example) pour la liste commentée complète.
-
----
-
-## 5. Structure du projet
+## 3. Structure du projet
 
 ```text
 api/
@@ -123,7 +64,7 @@ src/
 
 ---
 
-## 6. Scripts & vérification
+## 4. Scripts
 
 | Commande | Action |
 | :--- | :--- |
