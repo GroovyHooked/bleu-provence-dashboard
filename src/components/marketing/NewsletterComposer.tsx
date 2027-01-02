@@ -327,7 +327,7 @@ export function NewsletterComposer({ ccConnected, defaultFromEmail }: Newsletter
                   title="Aperçu email Bleu Provence"
                   sandbox=""
                   srcDoc={draft.html}
-                  className={`h-[420px] rounded bg-white shadow-sm transition-all ${
+                  className={`h-[420px] rounded bg-white shadow-sm ${
                     previewMode === 'mobile' ? 'w-[375px]' : 'w-full'
                   }`}
                 />

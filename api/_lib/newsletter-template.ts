@@ -267,7 +267,7 @@ const RECURRING_IMAGE_URLS = {
     imageHref?: string;
     borderTop?: boolean;
   }) => {
-    const imgTag = `<img class="bp-feature-img" src="${opts.imageSrc}" alt="${escapeHtml(opts.imageAlt)}" width="210" style="display:block;width:100%;max-width:210px;height:auto;border:0;border-radius:3px;outline:none;text-decoration:none;" />`;
+    const imgTag = `<img class="bp-feature-img" src="${opts.imageSrc}" alt="${escapeHtml(opts.imageAlt)}" width="206" style="display:block;width:100%;max-width:206px;height:auto;border:0;border-radius:3px;outline:none;text-decoration:none;" />`;
     const wrappedImg = opts.imageHref
       ? `<a href="${escapeHtml(opts.imageHref)}" style="text-decoration:none;border:0;display:block;">${imgTag}</a>`
       : imgTag;
@@ -278,12 +278,12 @@ const RECURRING_IMAGE_URLS = {
               <!--[if mso]>
               <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
                 <tr>
-                  <td width="232" valign="top" style="width:232px;padding:0 22px 0 0;">
+                  <td width="224" valign="top" style="width:224px;padding:0 18px 0 0;">
               <![endif]-->
-              <div class="bp-stack-col" style="display:inline-block;width:100%;max-width:232px;vertical-align:top;">
+              <div class="bp-stack-col" style="display:inline-block;width:100%;max-width:224px;vertical-align:top;box-sizing:border-box;">
                 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
                   <tr>
-                    <td class="bp-stack-img-pad" style="padding:0 22px 0 0;">
+                    <td class="bp-stack-img-pad" style="padding:0 18px 0 0;">
                       ${wrappedImg}
                     </td>
                   </tr>
@@ -291,9 +291,9 @@ const RECURRING_IMAGE_URLS = {
               </div>
               <!--[if mso]>
                   </td>
-                  <td width="296" valign="top" style="width:296px;">
+                  <td width="288" valign="top" style="width:288px;">
               <![endif]-->
-              <div class="bp-stack-col" style="display:inline-block;width:100%;max-width:296px;vertical-align:top;">
+              <div class="bp-stack-col" style="display:inline-block;width:100%;max-width:288px;vertical-align:top;box-sizing:border-box;">
                 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
                   <tr>
                     <td style="padding:0;text-align:left;">
