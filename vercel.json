@@ -7,6 +7,9 @@
     },
     "api/press-draft.ts": {
       "maxDuration": 60
+    },
+    "api/newsletter-draft.ts": {
+      "maxDuration": 60
     }
   },
   "rewrites": [

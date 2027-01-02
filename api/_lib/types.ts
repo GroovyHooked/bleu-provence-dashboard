@@ -529,3 +529,112 @@ export interface ShopifyResponse {
   inventorySummary: ShopifyInventorySummary;
   error?: string;
 }
+
+export interface ConstantContactConsentCounts {
+  explicit: number;
+  implicit: number;
+  pending: number;
+  unsubscribed: number;
+  activeTotal: number;
+  total: number;
+}
+
+export interface ConstantContactList {
+  id: string;
+  name: string;
+  membershipCount: number;
+  favorite: boolean;
+}
+
+export interface ConstantContactCampaignSummary {
+  campaignId: string;
+  campaignActivityId?: string;
+  name: string;
+  status: 'sent' | 'draft' | 'scheduled' | 'other';
+  rawStatus: string;
+  lastSentDate: string | null;
+  updatedAt: string | null;
+  formatType?: number;
+  sends: number;
+  opens: number;
+  clicks: number;
+  didNotOpen: number;
+  bounces: number;
+  unsubscribes: number;
+  spamReports: number;
+  openRate: number;
+  clickRate: number;
+  bounceRate: number;
+  unsubscribeRate: number;
+  editUrl: string;
+}
+
+export interface ConstantContactKpis {
+  activeContacts: number;
+  unsubscribedContacts: number;
+  sentCampaignsCount: number;
+  draftCampaignsCount: number;
+  avgOpenRate: number;
+  avgClickRate: number;
+  avgBounceRate: number;
+  avgUnsubscribeRate: number;
+}
+
+export interface ConstantContactResponse {
+  configured: boolean;
+  oauthAppConfigured: boolean;
+  connected: boolean;
+  source: 'redis' | 'memory' | 'live' | 'unconfigured';
+  checkedAt: string;
+  kpis: ConstantContactKpis;
+  consentCounts: ConstantContactConsentCounts | null;
+  lists: ConstantContactList[];
+  campaigns: ConstantContactCampaignSummary[];
+  drafts: ConstantContactCampaignSummary[];
+  fromEmail: string | null;
+  error?: string;
+}
+
+export type NewsletterContentType = 'article' | 'event' | 'recipe' | 'press';
+
+export interface ScrapedSiteContent {
+  url: string;
+  title: string | null;
+  description: string | null;
+  imageUrl: string | null;
+  eventDate: string | null;
+  publishedAt: string | null;
+  excerpt: string | null;
+}
+
+export interface NewsletterDraftResponse {
+  contentType: NewsletterContentType;
+  subject: string;
+  preheader: string;
+  eyebrow: string;
+  headline: string;
+  bodyParagraphs: string[];
+  ctaLabel: string;
+  ctaUrl: string;
+  imageUrl: string | null;
+  eventDate: string | null;
+  html: string;
+  model: string;
+  generatedAt: string;
+  scraped?: ScrapedSiteContent;
+}
+
+export interface CreateCcDraftResponse {
+  ok: boolean;
+  campaignId: string;
+  campaignActivityId: string;
+  name: string;
+  editUrl: string;
+}
+
+export interface SendCcTestResponse {
+  ok: boolean;
+  campaignActivityId: string;
+  recipients: string[];
+}
+
