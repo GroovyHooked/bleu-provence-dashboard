@@ -267,63 +267,42 @@ const RECURRING_IMAGE_URLS = {
     imageHref?: string;
     borderTop?: boolean;
   }) => {
-    const imgTag = `<img class="bp-feature-img" src="${opts.imageSrc}" alt="${escapeHtml(opts.imageAlt)}" width="210" style="display:block;width:100%;max-width:210px;height:auto;border:0;border-radius:3px;outline:none;text-decoration:none;" />`;
+    const imgTag = `<img class="bp-feature-img" src="${opts.imageSrc}" alt="${escapeHtml(opts.imageAlt)}" width="210" style="display:block;width:210px;max-width:100%;height:auto;border:0;border-radius:3px;outline:none;text-decoration:none;" />`;
     const wrappedImg = opts.imageHref
       ? `<a href="${escapeHtml(opts.imageHref)}" style="text-decoration:none;border:0;display:block;">${imgTag}</a>`
       : imgTag;
     const borderStyle = opts.borderTop === false ? '' : 'border-top:1px solid #E5DCCB;';
     return `
           <tr>
-            <td class="bp-feature-cell" style="padding:24px 36px;${borderStyle}font-size:0;text-align:left;">
-              <!--[if mso]>
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+            <td class="bp-feature-cell" style="padding:24px 36px;${borderStyle}background-color:#FAF7F2;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="border-collapse:collapse;">
                 <tr>
-                  <td width="232" valign="top" style="width:232px;padding:0 22px 0 0;">
-              <![endif]-->
-              <div class="bp-stack-col" style="display:inline-block;width:100%;max-width:232px;vertical-align:top;">
-                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
-                  <tr>
-                    <td class="bp-stack-img-pad" style="padding:0 22px 0 0;">
-                      ${wrappedImg}
-                    </td>
-                  </tr>
-                </table>
-              </div>
-              <!--[if mso]>
+                  <td class="bp-stack-col bp-stack-img-col" width="210" valign="top" style="width:210px;padding:0;vertical-align:top;">
+                    ${wrappedImg}
                   </td>
-                  <td width="296" valign="top" style="width:296px;">
-              <![endif]-->
-              <div class="bp-stack-col" style="display:inline-block;width:100%;max-width:296px;vertical-align:top;">
-                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
-                  <tr>
-                    <td style="padding:0;text-align:left;">
+                  <td class="bp-stack-spacer" width="22" style="width:22px;font-size:1px;line-height:1px;">&nbsp;</td>
+                  <td class="bp-stack-col" valign="top" style="padding:0;vertical-align:top;text-align:left;">
+                    ${
+                      opts.eyebrowText
+                        ? `<p style="margin:0 0 6px 0;font-family:Arial,Helvetica,sans-serif;font-size:10px;font-weight:700;letter-spacing:1.6px;text-transform:uppercase;color:#9E7B42;">${escapeHtml(opts.eyebrowText)}</p>`
+                        : ''
+                    }
+                    <h2 style="margin:0 0 6px 0;font-family:Georgia,'Times New Roman',serif;font-size:19px;line-height:1.25;font-weight:400;color:#13233C;">
                       ${
-                        opts.eyebrowText
-                          ? `<p style="margin:0 0 6px 0;font-family:Arial,Helvetica,sans-serif;font-size:10px;font-weight:700;letter-spacing:1.6px;text-transform:uppercase;color:#9E7B42;">${escapeHtml(opts.eyebrowText)}</p>`
-                          : ''
+                        opts.linkHref
+                          ? `<a href="${escapeHtml(opts.linkHref)}" style="color:#13233C;text-decoration:none;">${escapeHtml(opts.title)}</a>`
+                          : escapeHtml(opts.title)
                       }
-                      <h2 style="margin:0 0 6px 0;font-family:Georgia,'Times New Roman',serif;font-size:19px;line-height:1.25;font-weight:400;color:#13233C;">
-                        ${
-                          opts.linkHref
-                            ? `<a href="${escapeHtml(opts.linkHref)}" style="color:#13233C;text-decoration:none;">${escapeHtml(opts.title)}</a>`
-                            : escapeHtml(opts.title)
-                        }
-                      </h2>
-                      ${
-                        opts.subtitle
-                          ? `<p style="margin:0 0 8px 0;font-family:Arial,Helvetica,sans-serif;font-size:12px;font-weight:700;letter-spacing:0.6px;color:#9E7B42;">${escapeHtml(opts.subtitle)}</p>`
-                          : ''
-                      }
-                      ${opts.bodyHtml}
-                    </td>
-                  </tr>
-                </table>
-              </div>
-              <!--[if mso]>
+                    </h2>
+                    ${
+                      opts.subtitle
+                        ? `<p style="margin:0 0 8px 0;font-family:Arial,Helvetica,sans-serif;font-size:12px;font-weight:700;letter-spacing:0.6px;color:#9E7B42;">${escapeHtml(opts.subtitle)}</p>`
+                        : ''
+                    }
+                    ${opts.bodyHtml}
                   </td>
                 </tr>
               </table>
-              <![endif]-->
             </td>
           </tr>`;
   };
@@ -331,11 +310,15 @@ const RECURRING_IMAGE_URLS = {
   const recurringSectionsHtml = `
           <!-- Section Divider: At Bleu Provence -->
           <tr>
-            <td align="center" style="padding:24px 36px 8px 36px;border-top:1px solid #E5DCCB;background-color:#F7F2E8;">
+            <td class="bp-divider-cell" align="center" style="padding:20px 36px 18px 36px;border-top:1px solid #E5DCCB;border-bottom:1px solid #E5DCCB;background-color:#F7F2E8;">
               <p style="margin:0;font-family:Arial,Helvetica,sans-serif;font-size:10px;font-weight:700;letter-spacing:2.4px;text-transform:uppercase;color:#9E7B42;">
                 Also at Bleu Provence
               </p>
-              <div style="width:36px;height:1px;background-color:#C6A46C;margin:10px auto 0 auto;"></div>
+              <table role="presentation" width="36" align="center" cellspacing="0" cellpadding="0" border="0" style="margin:10px auto 0 auto;border-collapse:collapse;">
+                <tr>
+                  <td height="1" style="height:1px;font-size:1px;line-height:1px;background-color:#C6A46C;">&nbsp;</td>
+                </tr>
+              </table>
             </td>
           </tr>
           ${renderFeatureRow({
@@ -399,13 +382,13 @@ const RECURRING_IMAGE_URLS = {
             linkHref: DEFAULT_RESY_URL,
             imageHref: DEFAULT_RESY_URL,
             bodyHtml: `<p style="margin:0 0 12px 0;font-family:Georgia,'Times New Roman',serif;font-size:14px;line-height:1.6;color:#2E3540;">Download the <a href="${DEFAULT_RESY_URL}" style="color:#13233C;font-weight:700;text-decoration:underline;">RESY App</a> to your phone or tablet, and manage your reservations anytime, anywhere.</p>
-              <table role="presentation" cellspacing="0" cellpadding="0" border="0">
+              <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="border-collapse:collapse;">
                 <tr>
                   <td style="padding:0 8px 6px 0;">
-                    <a href="${DEFAULT_RESY_IOS_URL}" style="display:inline-block;padding:8px 13px;background-color:#13233C;border:1px solid #C6A46C;border-radius:3px;font-family:Arial,Helvetica,sans-serif;font-size:10px;font-weight:700;letter-spacing:0.9px;text-transform:uppercase;color:#FAF7F2;text-decoration:none;">App Store</a>
+                    <a href="${DEFAULT_RESY_IOS_URL}" style="display:inline-block;padding:8px 13px;background-color:#13233C;border:1px solid #C6A46C;border-radius:3px;font-family:Arial,Helvetica,sans-serif;font-size:10px;font-weight:700;letter-spacing:0.9px;text-transform:uppercase;color:#FAF7F2;text-decoration:none;white-space:nowrap;">App Store</a>
                   </td>
                   <td style="padding:0 0 6px 0;">
-                    <a href="${DEFAULT_RESY_ANDROID_URL}" style="display:inline-block;padding:8px 13px;background-color:#13233C;border:1px solid #C6A46C;border-radius:3px;font-family:Arial,Helvetica,sans-serif;font-size:10px;font-weight:700;letter-spacing:0.9px;text-transform:uppercase;color:#FAF7F2;text-decoration:none;">Google Play</a>
+                    <a href="${DEFAULT_RESY_ANDROID_URL}" style="display:inline-block;padding:8px 13px;background-color:#13233C;border:1px solid #C6A46C;border-radius:3px;font-family:Arial,Helvetica,sans-serif;font-size:10px;font-weight:700;letter-spacing:0.9px;text-transform:uppercase;color:#FAF7F2;text-decoration:none;white-space:nowrap;">Google Play</a>
                   </td>
                 </tr>
               </table>`,
@@ -427,12 +410,29 @@ const RECURRING_IMAGE_URLS = {
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>${headline}</title>
   <style type="text/css">
-    @media only screen and (max-width: 600px) {
+    body, table, td, p, a {
+      -webkit-text-size-adjust: 100%;
+      -ms-text-size-adjust: 100%;
+    }
+    table, td {
+      mso-table-lspace: 0pt;
+      mso-table-rspace: 0pt;
+    }
+    img {
+      -ms-interpolation-mode: bicubic;
+      border: 0;
+      outline: none;
+      text-decoration: none;
+    }
+    @media only screen and (max-width: 520px) {
       .bp-outer-pad {
         padding: 16px 8px !important;
       }
       .bp-card-pad {
         padding: 28px 20px 22px 20px !important;
+      }
+      .bp-divider-cell {
+        padding: 18px 20px 16px 20px !important;
       }
       .bp-feature-cell {
         padding: 22px 20px !important;
@@ -444,8 +444,16 @@ const RECURRING_IMAGE_URLS = {
         display: block !important;
         width: 100% !important;
         max-width: 100% !important;
+        box-sizing: border-box !important;
       }
-      .bp-stack-img-pad {
+      .bp-stack-spacer {
+        display: none !important;
+        width: 0 !important;
+        height: 0 !important;
+        font-size: 0 !important;
+        line-height: 0 !important;
+      }
+      .bp-stack-img-col {
         padding: 0 0 16px 0 !important;
       }
       .bp-feature-img {
@@ -457,13 +465,13 @@ const RECURRING_IMAGE_URLS = {
   </style>
 </head>
 <body style="margin:0;padding:0;background-color:#F4EFE6;-webkit-font-smoothing:antialiased;">
-  <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;mso-hide:all;">
+  <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;font-size:1px;line-height:1px;mso-hide:all;">
     ${preheader}
   </div>
-  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#F4EFE6;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#F4EFE6;border-collapse:collapse;">
     <tr>
       <td class="bp-outer-pad" align="center" style="padding:32px 16px;">
-        <table role="presentation" width="600" cellspacing="0" cellpadding="0" border="0" style="width:100%;max-width:600px;background-color:#FAF7F2;border:1px solid #E5DCCB;border-radius:4px;overflow:hidden;">
+        <table role="presentation" width="600" align="center" cellspacing="0" cellpadding="0" border="0" style="width:100%;max-width:600px;background-color:#FAF7F2;border:1px solid #E5DCCB;border-radius:4px;border-collapse:separate;border-spacing:0;overflow:hidden;">
           <!-- Header -->
           <tr>
             <td align="center" style="background-color:#13233C;padding:28px 24px 24px 24px;border-bottom:2px solid #C6A46C;">
@@ -478,7 +486,7 @@ const RECURRING_IMAGE_URLS = {
           ${imageBlock}
           <!-- Body -->
           <tr>
-            <td class="bp-card-pad" style="padding:36px 36px 28px 36px;">
+            <td class="bp-card-pad" style="padding:36px 36px 28px 36px;background-color:#FAF7F2;">
               <p style="margin:0 0 12px 0;font-family:Arial,Helvetica,sans-serif;font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:#9E7B42;">
                 ${eyebrow}
               </p>
@@ -486,12 +494,16 @@ const RECURRING_IMAGE_URLS = {
                 ${headline}
               </h1>
               ${eventDateBlock}
-              <div style="width:44px;height:1px;background-color:#C6A46C;margin:0 0 22px 0;"></div>
+              <table role="presentation" width="44" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 22px 0;border-collapse:collapse;">
+                <tr>
+                  <td height="1" style="height:1px;font-size:1px;line-height:1px;background-color:#C6A46C;">&nbsp;</td>
+                </tr>
+              </table>
               ${paragraphsHtml}
-              <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin:26px 0 8px 0;">
+              <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin:26px 0 8px 0;border-collapse:collapse;">
                 <tr>
                   <td align="center" style="background-color:#13233C;border-radius:3px;">
-                    <a href="${ctaUrl}" style="display:inline-block;padding:13px 28px;font-family:Arial,Helvetica,sans-serif;font-size:12px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;color:#FAF7F2;text-decoration:none;">
+                    <a href="${ctaUrl}" style="display:inline-block;padding:13px 28px;font-family:Arial,Helvetica,sans-serif;font-size:12px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;color:#FAF7F2;text-decoration:none;white-space:nowrap;">
                       ${ctaLabel}
                     </a>
                   </td>
@@ -503,10 +515,10 @@ const RECURRING_IMAGE_URLS = {
           <!-- Footer -->
           <tr>
             <td align="center" style="padding:22px 28px 26px 28px;background-color:#F0E9DC;border-top:1px solid #E2D7C3;">
-              <p style="margin:0 0 10px 0;font-family:Arial,Helvetica,sans-serif;font-size:11px;letter-spacing:1.2px;text-transform:uppercase;">
-                <a href="${DEFAULT_SITE_URL}" style="color:#13233C;text-decoration:none;font-weight:700;">bleuprovencenaples.com</a>
+              <p style="margin:0 0 10px 0;font-family:Arial,Helvetica,sans-serif;font-size:11px;line-height:1.8;letter-spacing:1.2px;text-transform:uppercase;">
+                <a href="${DEFAULT_SITE_URL}" style="color:#13233C;text-decoration:none;font-weight:700;white-space:nowrap;">bleuprovencenaples.com</a>
                 &nbsp;&middot;&nbsp;
-                <a href="${DEFAULT_RESY_URL}" style="color:#9E7B42;text-decoration:none;font-weight:700;">Reserve on Resy</a>
+                <a href="${DEFAULT_RESY_URL}" style="color:#9E7B42;text-decoration:none;font-weight:700;white-space:nowrap;">Reserve on Resy</a>
               </p>
               <p style="margin:0;font-family:Arial,Helvetica,sans-serif;font-size:11px;line-height:1.6;color:#666D77;">
                 1234 8th St S, Naples, FL 34102 &middot; (239) 261-8239 &middot; Wine Spectator Grand Award
