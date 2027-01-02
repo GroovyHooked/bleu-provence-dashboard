@@ -542,6 +542,7 @@ async function generateReviewReply(
     'You are writing an official Google Business Profile owner reply on behalf of Bleu Provence (French fine-dining restaurant & Wine Spectator Grand Award cellar in Naples, FL).',
     toneNote,
     'IMPORTANT: Reply in the EXACT SAME LANGUAGE as the guest review (if the review is in French, reply in refined French signed "Chaleureusement, L\'équipe Bleu Provence"; if in English, reply in refined English signed "Warmly, The Bleu Provence Team").',
+    'STRICT PUNCTUATION RULE: Never use em dashes (—) anywhere in the reply. Use commas, colons, or separate sentences instead.',
     'Keep the reply concise (3-4 sentences). Return plain text only (no markdown, no quotes).',
     '',
     `Guest: ${author}`,

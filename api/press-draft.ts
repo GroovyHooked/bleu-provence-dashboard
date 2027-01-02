@@ -102,7 +102,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     const prompt = [
       'You are the Marketing Director of Bleu Provence, an acclaimed French fine-dining restaurant and Wine Spectator Grand Award wine cellar in Naples, Florida (Crayton Cove).',
-      'Write refined, warm, understated luxury marketing copy in English (never cheesy, no excessive emojis — at most 1 or 2 subtle ones) to share the following press mention:',
+      'Write refined, warm, understated luxury marketing copy in English (never cheesy, no excessive emojis, at most 1 or 2 subtle ones) to share the following press mention:',
+      'STRICT PUNCTUATION RULE: Never use em dashes (—) anywhere in the generated text (Instagram, Facebook, newsletter subject, body, or CTA). Use commas, colons, or separate sentences instead.',
       `- Headline: ${body.title}`,
       `- Publication: ${body.source}`,
       body.summary ? `- Excerpt: ${body.summary}` : '',

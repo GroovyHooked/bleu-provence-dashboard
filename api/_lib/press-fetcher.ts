@@ -120,7 +120,7 @@ async function enrichWithAi(articles: PressArticle[]): Promise<AiEnrichmentResul
   const prompt = [
     'Tu es un assistant RP pour le restaurant gastronomique Bleu Provence (Naples, FL).',
     'À partir des titres de presse suivants, réponds UNIQUEMENT en JSON strict avec les clés :',
-    '- "summary": un résumé exécutif de 2 phrases en français.',
+    '- "summary": un résumé exécutif de 2 phrases en français (sans aucun tiret cadratin / em dash « — » ; utilise des virgules, deux-points ou phrases distinctes à la place).',
     '- "sentiments": un tableau de même longueur avec "positif", "neutre" ou "négatif" pour chaque titre.',
     'Titres :',
     ...sample,
