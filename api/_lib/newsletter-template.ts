@@ -266,8 +266,12 @@ const RECURRING_IMAGE_URLS = {
     linkHref?: string;
     imageHref?: string;
     borderTop?: boolean;
+    compactMobileImage?: boolean;
   }) => {
-    const imgTag = `<img class="bp-feature-img" src="${opts.imageSrc}" alt="${escapeHtml(opts.imageAlt)}" width="210" style="display:block;width:210px;max-width:100%;height:auto;border:0;border-radius:3px;outline:none;text-decoration:none;" />`;
+    const imgClass = opts.compactMobileImage
+      ? 'bp-feature-img bp-feature-img-compact'
+      : 'bp-feature-img';
+    const imgTag = `<img class="${imgClass}" src="${opts.imageSrc}" alt="${escapeHtml(opts.imageAlt)}" width="210" style="display:block;width:210px;max-width:100%;height:auto;border:0;border-radius:3px;outline:none;text-decoration:none;" />`;
     const wrappedImg = opts.imageHref
       ? `<a href="${escapeHtml(opts.imageHref)}" style="text-decoration:none;border:0;display:block;">${imgTag}</a>`
       : imgTag;
@@ -381,6 +385,7 @@ const RECURRING_IMAGE_URLS = {
             title: 'Manage your Reservations',
             linkHref: DEFAULT_RESY_URL,
             imageHref: DEFAULT_RESY_URL,
+            compactMobileImage: true,
             bodyHtml: `<p style="margin:0 0 12px 0;font-family:Georgia,'Times New Roman',serif;font-size:14px;line-height:1.6;color:#2E3540;">Download the <a href="${DEFAULT_RESY_URL}" style="color:#13233C;font-weight:700;text-decoration:underline;">RESY App</a> to your phone or tablet, and manage your reservations anytime, anywhere.</p>
               <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="border-collapse:collapse;">
                 <tr>
@@ -396,8 +401,8 @@ const RECURRING_IMAGE_URLS = {
           <!-- Wine Spectator Grand Award -->
           <tr>
             <td class="bp-ws-cell" align="center" style="padding:28px 36px 26px 36px;border-top:1px solid #E5DCCB;background-color:#FAF7F2;">
-              <img src="${resolveAssetUrl('wineSpectator', 'wine-spectator-grand-award.png')}" alt="Wine Spectator Grand Award 2015-2026" width="380" style="display:block;width:100%;max-width:380px;height:auto;border:0;margin:0 auto 12px auto;" />
-              <p style="margin:0;font-family:Georgia,'Times New Roman',serif;font-size:14px;font-style:italic;letter-spacing:0.4px;color:#13233C;">
+              <img class="bp-ws-img" src="${resolveAssetUrl('wineSpectator', 'wine-spectator-grand-award.png')}" alt="Wine Spectator Grand Award 2015-2026" width="380" style="display:block;width:100%;max-width:380px;height:auto;border:0;margin:0 auto 12px auto;" />
+              <p class="bp-ws-caption" style="margin:0;font-family:Georgia,'Times New Roman',serif;font-size:14px;font-style:italic;letter-spacing:0.4px;color:#13233C;">
                 One of only 99 in the world!
               </p>
             </td>
@@ -438,7 +443,15 @@ const RECURRING_IMAGE_URLS = {
         padding: 22px 20px !important;
       }
       .bp-ws-cell {
-        padding: 24px 20px 22px 20px !important;
+        padding: 20px 0 22px 0 !important;
+      }
+      .bp-ws-img {
+        width: 100% !important;
+        max-width: 100% !important;
+        height: auto !important;
+      }
+      .bp-ws-caption {
+        padding: 0 20px !important;
       }
       .bp-stack-col {
         display: block !important;
@@ -459,6 +472,11 @@ const RECURRING_IMAGE_URLS = {
       .bp-feature-img {
         width: 100% !important;
         max-width: 100% !important;
+        height: auto !important;
+      }
+      .bp-feature-img-compact {
+        width: 140px !important;
+        max-width: 140px !important;
         height: auto !important;
       }
     }
