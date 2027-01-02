@@ -20,7 +20,6 @@ const DEFAULT_WINES_URL = 'https://bleuprovencefinewines.com';
 const DEFAULT_RESY_URL = 'https://resy.com/cities/naples-fl/venues/bleu-provence';
 const DEFAULT_RESY_IOS_URL = 'https://apps.apple.com/us/app/resy/id866163372';
 const DEFAULT_RESY_ANDROID_URL = 'https://play.google.com/store/apps/details?id=com.resy.android';
-const DEFAULT_ASSET_BASE_URL = 'https://bleu-provence-dashboard.vercel.app/newsletter';
 
 function escapeHtml(value: string): string {
   return value
@@ -241,15 +240,24 @@ export function renderBleuProvenceNewsletterHtml(input: NewsletterTemplateInput)
                 </p>`
     : '';
 
-  const assetBase = sanitizeHttpUrl(
-    input.assetBaseUrl || process.env.NEWSLETTER_ASSET_BASE_URL || DEFAULT_ASSET_BASE_URL,
-    DEFAULT_ASSET_BASE_URL
-  ).replace(/\/+$/, '');
+const RECURRING_IMAGE_URLS = {
+  roland: 'https://files.constantcontact.com/10b326c0101/810f690c-48c5-48dc-8ef0-008f697892c1.jpg',
+  happyHour: 'https://files.constantcontact.com/10b326c0101/0220567c-9544-4685-b9c0-0f09c3c8f6fb.jpg',
+  curbside: 'https://files.constantcontact.com/10b326c0101/1c519fe4-dd2b-43af-ac31-2e19720c8684.jpg',
+  perfectPairing: 'https://files.constantcontact.com/10b326c0101/6b3bfa69-f60d-4d81-b12c-9b26ef59c9bc.jpg',
+  giftCard: 'https://files.constantcontact.com/10b326c0101/01523a25-2d3a-4d11-870f-5a0599a4920a.png',
+  resy: 'https://files.constantcontact.com/10b326c0101/c622c0f7-9f09-4e34-a089-3be8debc5c94.jpg',
+  wineSpectator: 'https://files.constantcontact.com/10b326c0101/aed695ea-da8e-4f54-a46a-9fd2a7647df8.jpg',
+} as const;
 
-  const assetUrl = (filename: string) => escapeHtml(`${assetBase}/${filename}`);
+  const customBaseRaw = (input.assetBaseUrl || process.env.NEWSLETTER_ASSET_BASE_URL || '').trim();
+  const customBase = customBaseRaw ? sanitizeHttpUrl(customBaseRaw, '').replace(/\/+$/, '') : '';
+
+  const resolveAssetUrl = (key: keyof typeof RECURRING_IMAGE_URLS, fallbackFile: string) =>
+    escapeHtml(customBase ? `${customBase}/${fallbackFile}` : RECURRING_IMAGE_URLS[key]);
 
   const renderFeatureRow = (opts: {
-    imageFile: string;
+    imageSrc: string;
     imageAlt: string;
     eyebrowText?: string;
     title: string;
@@ -259,7 +267,7 @@ export function renderBleuProvenceNewsletterHtml(input: NewsletterTemplateInput)
     imageHref?: string;
     borderTop?: boolean;
   }) => {
-    const imgTag = `<img src="${assetUrl(opts.imageFile)}" alt="${escapeHtml(opts.imageAlt)}" width="210" style="display:block;width:100%;max-width:210px;height:auto;border:0;border-radius:3px;outline:none;text-decoration:none;" />`;
+    const imgTag = `<img src="${opts.imageSrc}" alt="${escapeHtml(opts.imageAlt)}" width="210" style="display:block;width:100%;max-width:210px;height:auto;border:0;border-radius:3px;outline:none;text-decoration:none;" />`;
     const wrappedImg = opts.imageHref
       ? `<a href="${escapeHtml(opts.imageHref)}" style="text-decoration:none;border:0;display:block;">${imgTag}</a>`
       : imgTag;
@@ -309,7 +317,7 @@ export function renderBleuProvenceNewsletterHtml(input: NewsletterTemplateInput)
             </td>
           </tr>
           ${renderFeatureRow({
-            imageFile: 'roland-richardson.jpg',
+            imageSrc: resolveAssetUrl('roland', 'roland-richardson.jpg'),
             imageAlt: 'Sir Roland Richardson at Bleu Provence',
             eyebrowText: 'Crayton Room Exhibition',
             title: 'Sir Roland Richardson at Bleu Provence',
@@ -317,7 +325,7 @@ export function renderBleuProvenceNewsletterHtml(input: NewsletterTemplateInput)
             borderTop: false,
           })}
           ${renderFeatureRow({
-            imageFile: 'happy-hour.jpg',
+            imageSrc: resolveAssetUrl('happyHour', 'happy-hour.jpg'),
             imageAlt: 'Happy Hour at the Bar at Bleu',
             eyebrowText: 'The Bar at Bleu',
             title: 'Happy Hour at the Bar at Bleu',
@@ -330,7 +338,7 @@ export function renderBleuProvenceNewsletterHtml(input: NewsletterTemplateInput)
               </p>`,
           })}
           ${renderFeatureRow({
-            imageFile: 'curbside-togo.jpg',
+            imageSrc: resolveAssetUrl('curbside', 'curbside-togo.jpg'),
             imageAlt: 'Curbside Pick-up and To-Go at Bleu Provence',
             eyebrowText: 'At Home',
             title: 'Curbside Pick-up / To-Go',
@@ -342,7 +350,7 @@ export function renderBleuProvenceNewsletterHtml(input: NewsletterTemplateInput)
               </p>`,
           })}
           ${renderFeatureRow({
-            imageFile: 'perfect-pairing.jpg',
+            imageSrc: resolveAssetUrl('perfectPairing', 'perfect-pairing.jpg'),
             imageAlt: 'Retail Wine and Artisanal Black Olive Provençal Tapenade',
             eyebrowText: 'Fine Wines & Pantry',
             title: 'The Perfect Pairing To-Go',
@@ -352,7 +360,7 @@ export function renderBleuProvenceNewsletterHtml(input: NewsletterTemplateInput)
               <p style="margin:0;font-family:Georgia,'Times New Roman',serif;font-size:13px;font-style:italic;color:#666D77;">Olive Bleu! What about you?</p>`,
           })}
           ${renderFeatureRow({
-            imageFile: 'gift-card.jpg',
+            imageSrc: resolveAssetUrl('giftCard', 'gift-card.jpg'),
             imageAlt: 'Bleu Provence Gift Card',
             eyebrowText: 'Gift Cards',
             title: 'Give the Gift of Bleu',
@@ -362,7 +370,7 @@ export function renderBleuProvenceNewsletterHtml(input: NewsletterTemplateInput)
               <p style="margin:0;font-family:Georgia,'Times New Roman',serif;font-size:12px;font-style:italic;color:#666D77;">* We are happy to mail your gift cards to your recipients — just let us know!</p>`,
           })}
           ${renderFeatureRow({
-            imageFile: 'resy-logo.png',
+            imageSrc: resolveAssetUrl('resy', 'resy-logo.png'),
             imageAlt: 'Resy Reservations',
             eyebrowText: 'Reservations',
             title: 'Manage your Reservations',
@@ -383,7 +391,7 @@ export function renderBleuProvenceNewsletterHtml(input: NewsletterTemplateInput)
           <!-- Wine Spectator Grand Award -->
           <tr>
             <td align="center" style="padding:28px 36px 26px 36px;border-top:1px solid #E5DCCB;background-color:#FAF7F2;">
-              <img src="${assetUrl('wine-spectator-grand-award.png')}" alt="Wine Spectator Grand Award 2015-2026" width="380" style="display:block;width:100%;max-width:380px;height:auto;border:0;margin:0 auto 12px auto;" />
+              <img src="${resolveAssetUrl('wineSpectator', 'wine-spectator-grand-award.png')}" alt="Wine Spectator Grand Award 2015-2026" width="380" style="display:block;width:100%;max-width:380px;height:auto;border:0;margin:0 auto 12px auto;" />
               <p style="margin:0;font-family:Georgia,'Times New Roman',serif;font-size:14px;font-style:italic;letter-spacing:0.4px;color:#13233C;">
                 One of only 99 in the world!
               </p>

@@ -153,13 +153,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           ? 'Get the Recipe'
           : 'Read the Story');
 
-    const protoHeader = req.headers['x-forwarded-proto'];
-    const proto = Array.isArray(protoHeader) ? protoHeader[0] : protoHeader || 'https';
-    const hostHeader = req.headers['x-forwarded-host'] ?? req.headers.host;
-    const host = Array.isArray(hostHeader) ? hostHeader[0] : hostHeader;
-    const assetBaseUrl =
-      process.env.NEWSLETTER_ASSET_BASE_URL?.trim() ||
-      (host ? `${proto}://${host}/newsletter` : null);
+    const assetBaseUrl = process.env.NEWSLETTER_ASSET_BASE_URL?.trim() || null;
 
     const html = renderBleuProvenceNewsletterHtml({
       contentType,
